@@ -6,7 +6,10 @@ module.exports = function (api) {
       [
         'module-resolver',
         {
-          root: ['./src'],
+          // No `root` — only the explicit `@/*` alias is supported, keeping
+          // babel/Metro resolution strictly equivalent to tsconfig `paths`
+          // and jest `moduleNameMapper`. (Rootless `import x from 'stores/...'`
+          // is intentionally NOT resolvable so all three toolchains agree.)
           alias: {
             '@': './src',
           },

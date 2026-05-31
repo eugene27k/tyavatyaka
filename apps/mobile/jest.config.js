@@ -2,6 +2,7 @@
 module.exports = {
   preset: 'jest-expo',
   testMatch: ['**/src/__tests__/**/*.test.{ts,tsx}'],
+  clearMocks: true,
   collectCoverage: false,
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
@@ -11,7 +12,7 @@ module.exports = {
   ],
   coverageReporters: ['text', 'lcov'],
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg))',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@react-navigation/.*|react-native-safe-area-context|react-native-screens))',
   ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

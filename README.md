@@ -9,7 +9,7 @@ AI-помічниця для українських мам з дитиною 6�
 ```
 tyavatyaka/
 ├── apps/
-│   ├── mobile/          React Native (Expo SDK 51) + TypeScript
+│   ├── mobile/          React Native (Expo SDK 56) + TypeScript
 │   └── backend/         Node.js 20 + Fastify (created by E0-S2)
 ├── packages/            Shared code (Phase 2+)
 ├── _bmad/               BMad Method framework (planning skills)
@@ -48,7 +48,7 @@ tyavatyaka/
 
 ## Tech stack (MVP)
 
-- **Mobile:** React Native + Expo SDK 51, TypeScript (strict), React Navigation 6, Zustand 4, Expo SQLite
+- **Mobile:** React Native 0.85 + Expo SDK 56, React 19, TypeScript 6 (strict), React Navigation 6, Zustand 4 (Expo SQLite added in E2/E3 for offline cache)
 - **Backend:** Node.js 20 + Fastify, PostgreSQL 16 + pgvector, Redis 7 + BullMQ
 - **AI:** Gemini 2.5 Flash (primary), GPT-4o-mini (fallback), Claude Haiku 4.5 (red-flag classifier)
 - **Infrastructure:** AWS Frankfurt (eu-central-1), ECS Fargate, Terraform

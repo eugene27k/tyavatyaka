@@ -1,3 +1,5 @@
+import * as SecureStore from 'expo-secure-store';
+
 import { clearToken, getToken, setToken } from '@/lib/secureStorage';
 
 jest.mock('expo-secure-store', () => {
@@ -10,7 +12,14 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key: string) => {
       store.delete(key);
     }),
+    // Test-only escape hatch so each test starts from an empty store —
+    // makes the suite order-independent (the Map lives in this closure).
+    __reset: () => store.clear(),
   };
+});
+
+beforeEach(() => {
+  (SecureStore as unknown as { __reset: () => void }).__reset();
 });
 
 describe('secureStorage', () => {
@@ -21,7 +30,6 @@ describe('secureStorage', () => {
   });
 
   it('returns null when no token is stored', async () => {
-    await clearToken();
     const fetched = await getToken();
     expect(fetched).toBeNull();
   });

@@ -1,5 +1,11 @@
 import type { ExpoConfig } from 'expo/config';
 
+// NOTE (E0-S1): No branded splash screen yet. In Expo SDK 56 the splash is
+// configured via the `expo-splash-screen` config plugin (the legacy top-level
+// `splash` key is gone). Branded splash is a design-dependent later story —
+// the orphan `splash-icon.png` from the template was removed to avoid implying
+// it's wired. The app shows the default splash until then.
+
 const config: ExpoConfig = {
   name: 'Тяватяка',
   slug: 'tyavatyaka',

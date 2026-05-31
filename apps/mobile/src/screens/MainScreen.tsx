@@ -1,4 +1,5 @@
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 /** Placeholder for post-onboarding main chat. Real implementation lands in E2-S1. */
 export function MainScreen(): React.JSX.Element {

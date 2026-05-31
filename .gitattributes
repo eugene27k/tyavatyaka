@@ -1,0 +1,37 @@
+# Normalize line endings to LF in the repo regardless of each developer's
+# git core.autocrlf setting. Critical for a Windows-authored project that
+# builds on macOS (iOS) and Linux (CI). Without this, a fresh clone on a
+# Windows box with the default system autocrlf=true would check out CRLF,
+# and `pnpm format:check` (which enforces LF via .prettierrc) would fail.
+* text=auto eol=lf
+
+# Explicitly treat these as text with LF.
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.js    text eol=lf
+*.jsx   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.toml  text eol=lf
+*.cjs   text eol=lf
+*.mjs   text eol=lf
+
+# Binary assets — never normalize or diff.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.ttf   binary
+*.otf   binary
+*.woff  binary
+*.woff2 binary
+*.jks   binary
+*.keystore binary
+*.p8    binary
+*.p12   binary
+*.mobileprovision binary
+*.hbc   binary

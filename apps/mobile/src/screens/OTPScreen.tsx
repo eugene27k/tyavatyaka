@@ -1,4 +1,5 @@
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 /** Placeholder for E1-S3 (email + OTP signup). Real implementation lands in S1. */
 export function OTPScreen(): React.JSX.Element {
