@@ -1,0 +1,15 @@
+{
+  "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
+  "compilerOptions": {
+    "jsx": "react-native",
+    "types": ["jest"],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "allowJs": false,
+    "noEmit": true,
+    "ignoreDeprecations": "6.0"
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "exclude": ["node_modules", "ios", "android", ".expo", "coverage", "dist", "build"]
+}

@@ -1,0 +1,75 @@
+# ─── Dependencies ─────────────────────────────────────────
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+
+# ─── Build output ─────────────────────────────────────────
+dist/
+build/
+.expo/
+.expo-shared/
+ios/Pods/
+ios/build/
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/app/release/
+*.apk
+*.aab
+
+# ─── Expo / EAS ───────────────────────────────────────────
+.expo-shared/
+*.orig.*
+web-build/
+
+# ─── Native ──────────────────────────────────────────────
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# ─── Logs ────────────────────────────────────────────────
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+
+# ─── Test ────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Env / secrets ───────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ─── IDE / editor ────────────────────────────────────────
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── OS ──────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+ehthumbs.db
+ehthumbs_vista.db
+
+# ─── BMad workspace (intentionally tracked) ──────────────
+# _bmad/, _bmad-output/, docs/, .claude/, .agents/ ARE tracked.
+# This block is a marker — do NOT add them above.

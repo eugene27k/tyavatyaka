@@ -1,0 +1,63 @@
+# Тяватяка (tyavatyaka)
+
+AI-помічниця для українських мам з дитиною 6–24 місяців.
+
+> **Status:** Foundation in progress. Sprint S0 — see `_bmad-output/implementation-artifacts/sprint-status.yaml`.
+
+## Repository layout
+
+```
+tyavatyaka/
+├── apps/
+│   ├── mobile/          React Native (Expo SDK 51) + TypeScript
+│   └── backend/         Node.js 20 + Fastify (created by E0-S2)
+├── packages/            Shared code (Phase 2+)
+├── _bmad/               BMad Method framework (planning skills)
+├── _bmad-output/        Planning + implementation artifacts (PRD, architecture, epics, stories)
+└── docs/                Project documentation
+```
+
+## Prerequisites
+
+- **Node** 20 LTS or newer
+- **pnpm** 9.x (`npm install -g pnpm`)
+- **Xcode** 15+ with iPhone 15 Pro simulator (for iOS builds — macOS only)
+- **Android Studio** with Pixel 6 AVD (Android 14 / API 34) for Android builds
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `pnpm install` | Install all workspace dependencies |
+| `pnpm lint` | Run ESLint across all apps |
+| `pnpm format` | Auto-format with Prettier |
+| `pnpm format:check` | Verify formatting (CI gate) |
+| `pnpm typecheck` | Run `tsc --noEmit` across all apps |
+| `pnpm test` | Run Jest test suites across all apps |
+| `pnpm --filter mobile start` | Start Expo Metro bundler for the mobile app |
+| `pnpm --filter mobile ios` | Build + launch on iOS Simulator (macOS only) |
+| `pnpm --filter mobile android` | Build + launch on Android Emulator |
+| `pnpm --filter mobile prebuild` | Generate native `ios/` and `android/` folders |
+
+## Architecture & planning
+
+- **PRD:** `_bmad-output/planning-artifacts/prds/prd-tyavatyaka-2026-05-29/prd.md`
+- **Architecture:** `_bmad-output/planning-artifacts/architectures/architecture-tyavatyaka-2026-05-29/architecture.md`
+- **Epics & stories:** `_bmad-output/planning-artifacts/epics/epics-tyavatyaka-2026-05-29/epics.md`
+- **Decision log:** `_bmad-output/planning-artifacts/prds/prd-tyavatyaka-2026-05-29/.decision-log.md`
+
+## Tech stack (MVP)
+
+- **Mobile:** React Native + Expo SDK 51, TypeScript (strict), React Navigation 6, Zustand 4, Expo SQLite
+- **Backend:** Node.js 20 + Fastify, PostgreSQL 16 + pgvector, Redis 7 + BullMQ
+- **AI:** Gemini 2.5 Flash (primary), GPT-4o-mini (fallback), Claude Haiku 4.5 (red-flag classifier)
+- **Infrastructure:** AWS Frankfurt (eu-central-1), ECS Fargate, Terraform
+- **Observability:** Datadog APM, Sentry, PostHog (self-hosted EU)
+
+## Localization
+
+MVP ships **Ukrainian-only**. UI strings are hardcoded in JSX — no `i18next`, no `t()` indirection. The Phase 3 EN-launch will introduce internationalization (see `architecture.md` §6.7 and decision log `DEC-PRD-019`).
+
+## License
+
+UNLICENSED — private repository.

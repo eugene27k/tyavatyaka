@@ -1,0 +1,16 @@
+node_modules
+dist
+build
+.expo
+ios
+android
+coverage
+pnpm-lock.yaml
+_bmad-output
+_bmad
+docs
+.claude
+.agents
+*.md
+*.yaml
+*.yml

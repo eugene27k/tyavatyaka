@@ -1,0 +1,193 @@
+# generated: 2026-05-29
+# last_updated: 2026-05-29
+# project: tyavatyaka
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: {project-root}/_bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+#
+# PROJECT NOTES (v1.2 — post Eugene-review):
+# ===========================================
+# - 10 epics, 92 active stories (+ 2 deferred-but-listed), ~400 SP across 8 sprints (S0-S7), 16 weeks
+# - v1.2 changes (2026-05-29 Eugene review):
+#   - App name corrected: Тявка → Тяватяка (149 substitutions across 6 docs; Latin "tyavatyaka" unchanged)
+#   - EPIC E10 (Bilingual UA+EN) ENTIRE EPIC deferred to Phase 3 G1 (DEC-PRD-019, Option 1A — hardcode UA)
+#   - E1-S2 (language selection) deferred to Phase 3 (DEC-PRD-020 — no language to switch in UA-only MVP)
+#   - E8-S12 (paid tier message limit 250/week) ADDED to bound LLM cost ~$2/mo (DEC-PRD-021)
+# - v1.1 baseline (still applies):
+#   - E0 (Foundation & Setup) is NEW v1.1 — addresses C7 (S0 was a black box)
+#   - E1-S13, E1-S14 are NEW v1.1 — close C12 (consent re-acceptance) and C13 (disclaimer audit)
+#   - E4-S12 is NEW v1.1 — closes C11 (regression dataset launch gate)
+#   - E8-S5 (monoPay) is deferred to Phase 2 per DEC-PRD-018 — included in YAML for visibility
+# - Sprint gates: see epics.md §5.1 (Advisory contracts S3, regression CI S4, DPIA S7, beta NPS S6)
+
+generated: 2026-05-29
+last_updated: 2026-05-29  # epic-0 in-progress, 0-1-expo-project-bootstrap ready-for-dev
+project: tyavatyaka
+project_key: NOKEY
+tracking_system: file-system
+story_location: "{project-root}/_bmad-output/implementation-artifacts"
+
+development_status:
+  # ─── EPIC E0 — Foundation & Setup (Sprint S0) ───
+  epic-0: in-progress                             # EPIC E0 — Foundation & Setup (NEW v1.1, ~30 SP) — first story 0-1 created 2026-05-29
+  0-1-expo-project-bootstrap: in-progress         # E0-S1 — Expo project bootstrap | P0 | 5 SP | dev started 2026-05-31
+  0-2-fastify-backend-bootstrap: backlog          # E0-S2 — Fastify backend bootstrap | P0 | 3 SP
+  0-3-postgres-pgvector-migrations: backlog       # E0-S3 — PostgreSQL 16 + pgvector + migrations framework | P0 | 5 SP
+  0-4-ci-cd-pipeline: backlog                     # E0-S4 — CI/CD pipeline | P0 | 3 SP
+  0-5-aws-terraform-infra: backlog                # E0-S5 — AWS Frankfurt infra (Terraform) | P0 | 8 SP
+  0-6-redis-bullmq-cron-framework: backlog        # E0-S6 — Redis + BullMQ + cron framework | P0 | 3 SP (closes C10)
+  0-7-observability-baseline: backlog             # E0-S7 — Observability baseline (Datadog + Sentry + Pino) | P0 | 3 SP
+  epic-0-retrospective: optional
+
+  # ─── EPIC E1 — Onboarding та профіль дитини (Sprint S1) ───
+  epic-1: backlog                                 # EPIC E1 — Onboarding та профіль дитини (~63 SP after +E1-S13/S14)
+  1-1-splash-and-first-launch: backlog            # E1-S1 — Splash-екран і перший запуск | P0 | 2 SP
+  1-2-language-selection: backlog                 # E1-S2 — Вибір мови інтерфейсу | DEFERRED Phase 3 per DEC-PRD-020 (skip in MVP automation — UA-only)
+  1-3-email-otp-signup: backlog                   # E1-S3 — Реєстрація через email + OTP | P0 | 5 SP
+  1-4-consent-screen: backlog                     # E1-S4 — Згода з умовами та політикою конфіденційності | P0 | 3 SP
+  1-5-mother-profile-basic: backlog               # E1-S5 — Створення профілю мами (базовий) | P0 | 3 SP
+  1-6-child-profile-creation: backlog             # E1-S6 — Створення профілю дитини | P0 | 5 SP
+  1-7-initial-concerns-multiselect: backlog       # E1-S7 — Вибір основних занепокоєнь (multi-select) | P0 | 3 SP
+  1-8-push-permission-request: backlog            # E1-S8 — Запит дозволу на push-нотифікації | P0 | 3 SP
+  1-9-temperament-quiz-onboarding-stub: backlog   # E1-S9 — Temperament quiz (8 питань) | P0 | 8 SP
+  1-10-aha-welcome-ai-message: backlog            # E1-S10 — Aha-екран: перша AI-привітальна розмова | P0 | 5 SP
+  1-11-anonymous-device-lock-email: backlog       # E1-S11 — Анонімний email-link при крадіжці пристрою | P0 | 3 SP
+  1-12-returning-user-flow: backlog               # E1-S12 — Повторне відкриття додатка (returning user) | P0 | 2 SP
+  1-13-consent-reacceptance-flow: backlog         # E1-S13 — Consent re-acceptance flow at version bump | P0 | 5 SP (NEW v1.1, closes C12)
+  1-14-disclaimer-placement-audit: backlog        # E1-S14 — Medical disclaimer placement audit | P0 | 3 SP (NEW v1.1, closes C13)
+  epic-1-retrospective: optional
+
+  # ─── EPIC E2 — Conversational AI Chat (Sprints S2-S3) ───
+  epic-2: backlog                                 # EPIC E2 — Conversational AI Chat (Gemini 2.5 Flash + GPT-4o-mini fallback) (~95 SP)
+  2-1-chat-ui-message-list: backlog               # E2-S1 — UI чату: список повідомлень | P0 | 5 SP
+  2-2-text-input-bar: backlog                     # E2-S2 — Введення повідомлення (text input) | P0 | 3 SP
+  2-3-messages-api-endpoint: backlog              # E2-S3 — Backend: POST /api/v1/conversations/messages | P0 | 5 SP
+  2-4-streaming-ai-response-ui: backlog           # E2-S4 — Streaming AI-відповіді в UI | P0 | 5 SP
+  2-5-system-prompt-tone-safety: backlog          # E2-S5 — System Prompt: tone of voice, безпека, формат | P0 | 8 SP
+  2-6-gemini-integration: backlog                 # E2-S6 — Інтеграція з Gemini 2.5 Flash (primary) | P0 | 8 SP
+  2-7-gpt4o-mini-fallback: backlog                # E2-S7 — Fallback на GPT-4o-mini | P0 | 5 SP
+  2-8-conversation-finalize-summarization: backlog # E2-S8 — Завершення розмови і soft summarization | P1 | 5 SP
+  2-9-conversation-history-view: backlog          # E2-S9 — Перегляд історії розмов | P1 | 5 SP
+  2-10-conversation-delete: backlog               # E2-S10 — Видалення розмов (soft delete + hard delete) | P0 | 5 SP
+  2-11-quick-replies-suggestions: backlog         # E2-S11 — Quick-replies (suggested follow-ups) | P1 | 5 SP
+  2-12-ai-message-report-flow: backlog            # E2-S12 — Скарга на відповідь AI (feedback loop) | P0 | 3 SP
+  2-13-ai-conversation-summary: backlog           # E2-S13 — AI-summary після завершення conversation | P2 | 3 SP
+  2-14-offline-readonly-mode: backlog             # E2-S14 — Offline режим: чат у read-only | P1 | 3 SP
+  epic-2-retrospective: optional
+
+  # ─── EPIC E3 — Persistent Family Memory (Sprints S2-S3) ───
+  epic-3: backlog                                 # EPIC E3 — Persistent Family Memory (~60 SP)
+  3-1-atomic-facts-schema: backlog                # E3-S1 — Schema для atomic facts | P0 | 5 SP
+  3-2-fact-extraction-worker: backlog             # E3-S2 — Extraction Worker: витягує facts з conversation | P0 | 8 SP
+  3-3-fact-retrieval-top5: backlog                # E3-S3 — Retrieval: top-5 relevant facts per query | P0 | 8 SP
+  3-4-structured-child-profile: backlog           # E3-S4 — Structured child profile (separate from atomic facts) | P0 | 3 SP
+  3-5-memory-view-ui: backlog                     # E3-S5 — Memory UI: перегляд того, що AI пам'ятає | P0 | 5 SP
+  3-6-onboarding-seed-facts: backlog              # E3-S6 — Onboarding-seed facts при створенні profile | P0 | 3 SP
+  3-7-fact-decay-expiration: backlog              # E3-S7 — Decay і expiration facts | P1 | 3 SP
+  3-8-rag-knowledge-base: backlog                 # E3-S8 — RAG content sources: Komarovsky, МОЗ, UNICEF UA | P0 | 13 SP
+  3-9-memory-export-gdpr: backlog                 # E3-S9 — Memory export для користувачки | P0 | 3 SP
+  epic-3-retrospective: optional
+
+  # ─── EPIC E4 — Red-Flag Detection та ескалація (Sprint S4) ───
+  epic-4: backlog                                 # EPIC E4 — Red-Flag Detection та ескалація (~75 SP, critical safety)
+  4-1-red-flag-categories: backlog                # E4-S1 — Категорії red-flag і їх визначення | P0 | 3 SP
+  4-2-keyword-rule-detection: backlog             # E4-S2 — Layer 1: Rule-based keyword detection | P0 | 5 SP
+  4-3-llm-classifier-haiku: backlog               # E4-S3 — Layer 2: LLM Classifier (Claude Haiku 4.5) | P0 | 8 SP
+  4-4-resource-library-ua: backlog                # E4-S4 — Resource library (UA-localized) | P0 | 5 SP
+  4-5-escalation-modal-ui: backlog                # E4-S5 — Escalation UI: модальне вікно при red-flag | P0 | 8 SP
+  4-6-escalation-logging-admin-alert: backlog     # E4-S6 — Escalation logging і admin alert | P0 | 5 SP
+  4-7-sos-button: backlog                         # E4-S7 — User can disable AI in moment of crisis (SOS button) | P0 | 5 SP
+  4-8-disable-ai-followup-post-redflag: backlog   # E4-S8 — Disable AI auto-followup після red-flag | P0 | 3 SP
+  4-9-regression-test-pipeline: backlog           # E4-S9 — Test dataset і regression тестинг | P0 | 8 SP
+  4-10-anonymous-mode: backlog                    # E4-S10 — Anonymous Mode для чутливих тем | P0 | 5 SP
+  4-11-post-crisis-email-followup: backlog        # E4-S11 — User can request mental health follow-up email | P1 | 3 SP
+  4-12-regression-test-dataset: backlog           # E4-S12 — Red-flag regression test dataset | P0 | 5 SP (NEW v1.1, closes C11, LAUNCH GATE)
+  epic-4-retrospective: optional
+
+  # ─── EPIC E5 — Daily 5-min Check-In (Sprint S5) ───
+  epic-5: backlog                                 # EPIC E5 — Daily 5-min Check-In (~35 SP)
+  5-1-checkin-screen-ui: backlog                  # E5-S1 — Check-In screen UI | P0 | 5 SP
+  5-2-daily-reminder-push: backlog                # E5-S2 — Push notification: щоденний reminder | P0 | 5 SP
+  5-3-streak-gamification: backlog                # E5-S3 — Streak gamification (м'яка) | P1 | 3 SP
+  5-4-mood-trend-visualization: backlog           # E5-S4 — Mood trend visualisation | P1 | 5 SP
+  5-5-mood-pattern-epds-trigger: backlog          # E5-S5 — Auto-detect mood pattern → suggest EPDS | P0 | 5 SP
+  5-6-skip-pause-checkins: backlog                # E5-S6 — Skip / pause check-ins | P0 | 3 SP
+  5-7-partner-family-questions: backlog           # E5-S7 — Optional: ask about partner / family | P2 | 2 SP
+  epic-5-retrospective: optional
+
+  # ─── EPIC E6 — EPDS Скринінг (Sprint S5, moved from S4) ───
+  epic-6: backlog                                 # EPIC E6 — EPDS Скринінг (Edinburgh Postnatal Depression Scale) (~30 SP)
+  6-1-epds-questionnaire-ua-validated: backlog    # E6-S1 — EPDS-питання українською (валідовані) | P0 | 3 SP
+  6-2-epds-flow-ui: backlog                       # E6-S2 — EPDS flow UI: 10 питань one-by-one | P0 | 5 SP
+  6-3-epds-result-interpretation: backlog         # E6-S3 — Результат EPDS з clear interpretation | P0 | 5 SP
+  6-4-epds-history-cadence: backlog               # E6-S4 — History EPDS і progress over time | P1 | 3 SP
+  6-5-epds-soft-suggestion: backlog               # E6-S5 — Soft suggestion to take EPDS (від check-in patterns) | P0 | 3 SP
+  6-6-epds-email-result: backlog                  # E6-S6 — Email result з resources | P1 | 2 SP
+  6-7-epds-optout: backlog                        # E6-S7 — Opt-out: EPDS не для мене | P1 | 2 SP
+  epic-6-retrospective: optional
+
+  # ─── EPIC E7 — Air-Alarm Playbook (Sprint S4) ───
+  epic-7: backlog                                 # EPIC E7 — Air-Alarm Playbook (UA-specific) (~30 SP)
+  7-1-air-alarm-detection-keywords: backlog       # E7-S1 — Detection keywords + trigger | P0 | 3 SP
+  7-2-air-alarm-response-templates: backlog       # E7-S2 — Air-Alarm response templates | P0 | 8 SP
+  7-3-quick-action-shelter-replies: backlog       # E7-S3 — Quick action UI: «Я в укритті» / «Все добре» | P1 | 3 SP
+  7-4-post-alarm-calmdown-sequence: backlog       # E7-S4 — Post-alarm calm-down sequence | P1 | 5 SP
+  7-5-repeated-trauma-resources: backlog          # E7-S5 — Resources for repeated trauma (Phase 2 ready) | P1 | 3 SP
+  epic-7-retrospective: optional
+
+  # ─── EPIC E8 — Платежі і Subscription (Sprint S5 + S7 polish) ───
+  epic-8: backlog                                 # EPIC E8 — Платежі і Subscription (~36 SP MVP after E8-S5 deferral)
+  8-1-paywall-screen: backlog                     # E8-S1 — Paywall screen дизайн і CTA | P0 | 5 SP
+  8-2-free-tier-limits: backlog                   # E8-S2 — Free Tier limits | P0 | 3 SP
+  8-3-apple-pay-integration: backlog              # E8-S3 — Apple Pay integration | P0 | 8 SP
+  8-4-google-pay-integration: backlog             # E8-S4 — Google Pay integration | P0 | 5 SP
+  8-5-monopay-deferred-phase-2: backlog           # E8-S5 — monoPay | P1 | 5 SP — DEFERRED Phase 2 per DEC-PRD-018 (skip in MVP automation)
+  8-6-subscription-status-profile: backlog        # E8-S6 — Subscription status в Profile | P0 | 3 SP
+  8-7-cancellation-retention: backlog             # E8-S7 — Cancellation і retention | P1 | 5 SP
+  8-8-refund-handling: backlog                    # E8-S8 — Refund handling | P1 | 2 SP
+  8-9-restore-purchase: backlog                   # E8-S9 — Restore purchase | P0 | 3 SP
+  8-10-promotional-codes: backlog                 # E8-S10 — Promotional codes | P1 | 5 SP
+  8-11-payment-funnel-analytics: backlog          # E8-S11 — Аналітика payment funnel | P0 | 3 SP
+  8-12-paid-tier-message-limits: backlog          # E8-S12 — Paid tier message limits (250 msg/week) | P0 | 3 SP (NEW v1.2, closes DEC-PRD-021)
+  epic-8-retrospective: optional
+
+  # ─── EPIC E9 — Temperament Quiz (Sprint S3) ───
+  epic-9: backlog                                 # EPIC E9 — Temperament Quiz (~25 SP)
+  9-1-quiz-questions-scoring: backlog             # E9-S1 — 8 питань + scoring rubric | P0 | 8 SP
+  9-2-quiz-ui-screens: backlog                    # E9-S2 — Quiz UI: 8 screens | P0 | 5 SP
+  9-3-quiz-result-screen: backlog                 # E9-S3 — Result screen + опис тегів | P0 | 5 SP
+  9-4-temperament-tags-in-prompt: backlog         # E9-S4 — Інтеграція tags в AI system prompt | P0 | 3 SP
+  9-5-quiz-retake: backlog                        # E9-S5 — Retake quiz | P1 | 2 SP
+  epic-9-retrospective: optional
+
+  # ─── EPIC E10 — Bilingual UA+EN Architecture: ENTIRE EPIC DEFERRED TO PHASE 3 (v1.2 per DEC-PRD-019) ───
+  # All 10-x stories rolled into Phase 3 G1 (EN-launch refactor). Removed from MVP sprint-status.
