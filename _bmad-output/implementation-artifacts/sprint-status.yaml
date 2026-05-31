@@ -59,7 +59,7 @@ story_location: "{project-root}/_bmad-output/implementation-artifacts"
 development_status:
   # ─── EPIC E0 — Foundation & Setup (Sprint S0) ───
   epic-0: in-progress                             # EPIC E0 — Foundation & Setup (NEW v1.1, ~30 SP) — first story 0-1 created 2026-05-29
-  0-1-expo-project-bootstrap: in-progress         # E0-S1 — Expo project bootstrap | P0 | 5 SP | dev started 2026-05-31
+  0-1-expo-project-bootstrap: review              # E0-S1 — Expo project bootstrap | P0 | 5 SP | dev complete 2026-05-31, awaiting code-review (11/13 tasks fully, 2 device-verification tasks deferred per Q1=a)
   0-2-fastify-backend-bootstrap: backlog          # E0-S2 — Fastify backend bootstrap | P0 | 3 SP
   0-3-postgres-pgvector-migrations: backlog       # E0-S3 — PostgreSQL 16 + pgvector + migrations framework | P0 | 5 SP
   0-4-ci-cd-pipeline: backlog                     # E0-S4 — CI/CD pipeline | P0 | 3 SP
