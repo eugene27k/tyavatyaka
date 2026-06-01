@@ -1,0 +1,61 @@
+# Local dev infrastructure for Тяватяка.
+# - postgres uses the pgvector image so E0-S3 (pgvector migrations) needs no swap.
+# - redis is here for E0-S6 (BullMQ + cron).
+# - backend builds from apps/backend/Dockerfile with the monorepo root as context.
+#
+# Usage (once Docker Desktop is running):
+#   docker compose up -d postgres redis   # infra only (E0-S3 / E0-S6 dev)
+#   docker compose up --build             # full stack incl. backend
+#   docker compose config                 # validate this file (no daemon needed)
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: tyavatyaka
+      POSTGRES_PASSWORD: tyavatyaka_dev
+      POSTGRES_DB: tyavatyaka
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tyavatyaka -d tyavatyaka']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: '3000'
+      LOG_LEVEL: info
+      # Reserved for later stories — backend doesn't require these yet.
+      DATABASE_URL: postgres://tyavatyaka:tyavatyaka_dev@postgres:5432/tyavatyaka
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/coverage
+**/.expo
+.git
+_bmad
+_bmad-output
+docs
+*.log
+**/*.test.ts

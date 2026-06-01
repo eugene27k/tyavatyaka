@@ -50,7 +50,7 @@
 # - Sprint gates: see epics.md §5.1 (Advisory contracts S3, regression CI S4, DPIA S7, beta NPS S6)
 
 generated: 2026-05-29
-last_updated: 2026-06-01  # epic-0 in-progress, 0-1-expo-project-bootstrap done (code-review passed)
+last_updated: 2026-06-01  # epic-0 in-progress, 0-1 done (code-review passed); 0-2 story file created (ready-for-dev)
 project: tyavatyaka
 project_key: NOKEY
 tracking_system: file-system
@@ -60,7 +60,7 @@ development_status:
   # ─── EPIC E0 — Foundation & Setup (Sprint S0) ───
   epic-0: in-progress                             # EPIC E0 — Foundation & Setup (NEW v1.1, ~30 SP) — first story 0-1 created 2026-05-29
   0-1-expo-project-bootstrap: done                # E0-S1 — Expo project bootstrap | P0 | 5 SP | code-review passed 2026-06-01 (Opus 4.8). AC#8 device verification deferred to Eugene (see deferred-work.md); does not block E0-S2.
-  0-2-fastify-backend-bootstrap: backlog          # E0-S2 — Fastify backend bootstrap | P0 | 3 SP
+  0-2-fastify-backend-bootstrap: review           # E0-S2 — Fastify backend bootstrap | P0 | 3 SP | dev complete 2026-06-01 (Opus 4.8); all gates green, awaiting code-review
   0-3-postgres-pgvector-migrations: backlog       # E0-S3 — PostgreSQL 16 + pgvector + migrations framework | P0 | 5 SP
   0-4-ci-cd-pipeline: backlog                     # E0-S4 — CI/CD pipeline | P0 | 3 SP
   0-5-aws-terraform-infra: backlog                # E0-S5 — AWS Frankfurt infra (Terraform) | P0 | 8 SP

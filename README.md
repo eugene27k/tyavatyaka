@@ -10,7 +10,7 @@ AI-помічниця для українських мам з дитиною 6�
 tyavatyaka/
 ├── apps/
 │   ├── mobile/          React Native (Expo SDK 56) + TypeScript
-│   └── backend/         Node.js 20 + Fastify (created by E0-S2)
+│   └── backend/         Node.js 20 + Fastify 4 API gateway (TypeScript)
 ├── packages/            Shared code (Phase 2+)
 ├── _bmad/               BMad Method framework (planning skills)
 ├── _bmad-output/        Planning + implementation artifacts (PRD, architecture, epics, stories)
@@ -38,6 +38,24 @@ tyavatyaka/
 | `pnpm --filter mobile ios` | Build + launch on iOS Simulator (macOS only) |
 | `pnpm --filter mobile android` | Build + launch on Android Emulator |
 | `pnpm --filter mobile prebuild` | Generate native `ios/` and `android/` folders |
+| `pnpm --filter backend dev` | Start the Fastify API gateway in watch mode (tsx) |
+| `pnpm --filter backend build` | Compile backend `src` → `dist` (tsc) |
+| `pnpm --filter backend start` | Run the compiled backend (`node dist/server.js`) |
+| `docker compose up -d postgres redis` | Start local Postgres (pgvector) + Redis for backend dev |
+| `docker compose config` | Validate the compose file (no daemon required) |
+
+### Backend API gateway (`apps/backend/`)
+
+Stateless Fastify 4 service — the single entry point that later stories' endpoints
+(auth, chat, memory, payments) hang off. Health check:
+
+```bash
+curl http://localhost:3000/api/v1/health
+# { "status": "ok", "version": "0.0.1", "env": "development" }
+```
+
+See `apps/backend/README.md` for details. Local infra (Postgres + Redis) is in
+the root `docker-compose.yml`.
 
 ## Architecture & planning
 

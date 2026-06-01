@@ -1,0 +1,44 @@
+import type { LoggerOptions } from 'pino';
+
+import type { Env } from '../config/env';
+
+/**
+ * Pino logger options for Fastify.
+ *
+ * - PII-redaction scaffold (architecture §7.5): auth headers, cookies, tokens,
+ *   passwords, emails, phones are censored. The full PII pipeline is a later
+ *   story; this is the baseline so secrets never hit logs from day one.
+ * - Pretty transport only in development; structured JSON everywhere else.
+ * - The request_id is attached by Fastify via `requestIdLogLabel` (see app.ts),
+ *   so every per-request log line carries it automatically.
+ */
+export function loggerOptions(env: Env): LoggerOptions {
+  const base: LoggerOptions = {
+    level: env.LOG_LEVEL,
+    redact: {
+      paths: [
+        'req.headers.authorization',
+        'req.headers.cookie',
+        '*.password',
+        '*.token',
+        '*.access_token',
+        '*.refresh_token',
+        '*.email',
+        '*.phone',
+      ],
+      censor: '[REDACTED]',
+    },
+  };
+
+  if (env.NODE_ENV === 'development') {
+    return {
+      ...base,
+      transport: {
+        target: 'pino-pretty',
+        options: { translateTime: 'HH:MM:ss Z', ignore: 'pid,hostname' },
+      },
+    };
+  }
+
+  return base;
+}
