@@ -9,27 +9,25 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from
  * - 4xx: client gets the error message + a stable code for programmatic handling.
  */
 export function registerErrorHandler(app: FastifyInstance): void {
-  app.setErrorHandler(
-    (error: FastifyError, req: FastifyRequest, reply: FastifyReply): void => {
-      const statusCode = error.statusCode ?? 500;
-      const requestId = req.id;
+  app.setErrorHandler((error: FastifyError, req: FastifyRequest, reply: FastifyReply): void => {
+    const statusCode = error.statusCode ?? 500;
+    const requestId = req.id;
 
-      if (statusCode >= 500) {
-        req.log.error({ err: error }, 'request failed');
-        void reply.status(statusCode).send({
-          error: 'Internal Server Error',
-          code: 'INTERNAL_ERROR',
-          request_id: requestId,
-        });
-        return;
-      }
-
-      req.log.warn({ err: error }, 'request error');
+    if (statusCode >= 500) {
+      req.log.error({ err: error }, 'request failed');
       void reply.status(statusCode).send({
-        error: error.message,
-        code: error.code ?? 'BAD_REQUEST',
+        error: 'Internal Server Error',
+        code: 'INTERNAL_ERROR',
         request_id: requestId,
       });
-    },
-  );
+      return;
+    }
+
+    req.log.warn({ err: error }, 'request error');
+    void reply.status(statusCode).send({
+      error: error.message,
+      code: error.code ?? 'BAD_REQUEST',
+      request_id: requestId,
+    });
+  });
 }

@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 import { buildApp } from './app';
 import { loadEnv } from './config/env';
+import { closeDb } from './db/client';
 
 /**
  * Process entrypoint: validate env, build the app, listen, and shut down
@@ -15,6 +16,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
     await app.close();
+    await closeDb();
     process.exit(0);
   };
 

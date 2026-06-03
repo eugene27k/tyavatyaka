@@ -11,9 +11,15 @@ import { z } from 'zod';
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
-  LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Database (E0-S3). Defaulted to the local docker-compose Postgres so existing
+  // tests and local dev work with zero config; production MUST set it explicitly.
+  // Host port 5433 (compose maps 5433->container 5432) to avoid colliding with a
+  // native PostgreSQL on the default 5432.
+  DATABASE_URL: z
+    .string()
+    .default('postgres://tyavatyaka:tyavatyaka_dev@localhost:5433/tyavatyaka'),
+  DB_POOL_MAX: z.coerce.number().int().positive().max(100).default(20),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

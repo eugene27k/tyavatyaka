@@ -29,8 +29,6 @@ describe('loadEnv', () => {
   });
 
   it('throws on an out-of-range PORT', () => {
-    expect(() => loadEnv({ NODE_ENV: 'test', PORT: '70000' })).toThrow(
-      /Invalid environment/,
-    );
+    expect(() => loadEnv({ NODE_ENV: 'test', PORT: '70000' })).toThrow(/Invalid environment/);
   });
 });

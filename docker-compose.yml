@@ -15,8 +15,11 @@ services:
       POSTGRES_USER: tyavatyaka
       POSTGRES_PASSWORD: tyavatyaka_dev
       POSTGRES_DB: tyavatyaka
+    # Host port 5433 (not the default 5432) to avoid colliding with a native
+    # PostgreSQL install some dev machines run on 5432. Inside the compose
+    # network the backend still reaches it at postgres:5432 (see backend below).
     ports:
-      - '5432:5432'
+      - '5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
