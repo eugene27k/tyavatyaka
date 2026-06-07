@@ -31,4 +31,22 @@ describe('loadEnv', () => {
   it('throws on an out-of-range PORT', () => {
     expect(() => loadEnv({ NODE_ENV: 'test', PORT: '70000' })).toThrow(/Invalid environment/);
   });
+
+  it('defaults DATABASE_URL to the local Postgres in development/test', () => {
+    expect(loadEnv({ NODE_ENV: 'test' }).DATABASE_URL).toMatch(/localhost:5433/);
+    expect(loadEnv({ NODE_ENV: 'development' }).DATABASE_URL).toMatch(/localhost:5433/);
+  });
+
+  it('requires DATABASE_URL (fail-fast) when NODE_ENV=production', () => {
+    expect(() => loadEnv({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL is required/);
+  });
+
+  it('uses an explicitly provided DATABASE_URL in production', () => {
+    const url = 'postgres://u:p@db.prod.internal:5432/app';
+    expect(loadEnv({ NODE_ENV: 'production', DATABASE_URL: url }).DATABASE_URL).toBe(url);
+  });
+
+  it('rejects an empty DATABASE_URL', () => {
+    expect(() => loadEnv({ NODE_ENV: 'test', DATABASE_URL: '' })).toThrow(/Invalid environment/);
+  });
 });

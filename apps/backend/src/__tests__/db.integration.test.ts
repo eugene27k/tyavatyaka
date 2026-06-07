@@ -1,47 +1,29 @@
 import { cosineDistance, sql } from 'drizzle-orm';
-import pg from 'pg';
 
-import { loadEnv } from '../config/env';
 import { closeDb, getDb } from '../db/client';
 import { familyFacts, users } from '../db/schema';
 import { makeDeterministicEmbedding } from '../db/vector';
 
 /**
  * Integration test (AC #7): proves pgvector cosine search end-to-end against a
- * real Postgres. Gated on RUN_DB_TESTS=1 AND a reachable DATABASE_URL, so the
- * default `pnpm test` (and CI without a DB) stays green. Run explicitly with
- * `pnpm --filter backend test:integration` (Docker compose Postgres up).
+ * real Postgres. Gated on RUN_DB_TESTS=1 so the default `pnpm test` (and CI
+ * without a DB) stays green — the suite is `describe.skip`ped when the flag is
+ * absent. Run explicitly with `pnpm --filter backend test:integration`.
+ *
+ * IMPORTANT: when RUN_DB_TESTS=1 is set the caller is explicitly opting in, so an
+ * unreachable/misconfigured DB FAILS the suite (in beforeAll) rather than silently
+ * passing with zero assertions — that false-green would hide pgvector/HNSW
+ * regressions, the exact thing this test exists to catch.
  */
 const shouldRun = process.env.RUN_DB_TESTS === '1';
-
-async function dbReachable(): Promise<boolean> {
-  const env = loadEnv();
-  const probe = new pg.Pool({
-    connectionString: env.DATABASE_URL,
-    max: 1,
-    connectionTimeoutMillis: 2000,
-  });
-  try {
-    await probe.query('SELECT 1');
-    return true;
-  } catch {
-    return false;
-  } finally {
-    await probe.end();
-  }
-}
 
 const maybe = shouldRun ? describe : describe.skip;
 
 maybe('db integration — pgvector cosine similarity', () => {
-  let reachable = false;
-
   beforeAll(async () => {
-    reachable = await dbReachable();
-    if (!reachable) {
-      // eslint-disable-next-line no-console
-      console.warn('[integration] DATABASE_URL unreachable — skipping DB assertions');
-    }
+    // Opted in via RUN_DB_TESTS=1: a connection failure here fails the suite.
+    const db = getDb();
+    await db.execute(sql`SELECT 1`);
   });
 
   afterAll(async () => {
@@ -49,7 +31,6 @@ maybe('db integration — pgvector cosine similarity', () => {
   });
 
   it('enables the vector extension and the HNSW index exists', async () => {
-    if (!reachable) return;
     const db = getDb();
     const ext = await db.execute(sql`SELECT extname FROM pg_extension WHERE extname = 'vector'`);
     expect(ext.rows.length).toBe(1);
@@ -60,7 +41,6 @@ maybe('db integration — pgvector cosine similarity', () => {
   });
 
   it('returns the seeded row as nearest by cosine distance (<=>)', async () => {
-    if (!reachable) return;
     const db = getDb();
 
     await db.execute(

@@ -1,6 +1,6 @@
 # Story 0.3: PostgreSQL 16 + pgvector + migrations framework
 
-Status: review
+Status: done
 
 <!-- Story file v1.0 — generated 2026-06-01 by Story Context Engine for Тяватяка (tyavatyaka) -->
 <!-- Epic: E0 Foundation & Setup | Sprint: S0 (weeks 1-2) | Position: THIRD story; ADDS the database layer to the existing apps/backend/ (built in E0-S2, status `review`). -->
@@ -245,7 +245,7 @@ The backend is **CJS + TS 5.6 + babel-jest** (no tsx in deps necessarily — ver
 - [x] Edge cases: `db:migrate` is idempotent (re-run = no-op); integration test skips cleanly when DB unreachable; `DATABASE_URL` validation fails fast when required-and-missing; `0002` `CREATE EXTENSION IF NOT EXISTS` is safe to re-run.
 - [x] Unit/integration test coverage ≥ 80 % on new non-trivial code; integration `<=>` test PASSES against the live container (Docker is up — actually verify, don't just rely on the skip path).
 - [x] Migrations + journal/meta committed to the repo; schema reconstructable from migrations alone.
-- [ ] Code reviewed by ≥ 1 engineer (cross-model LLM review per project protocol). — PENDING (status `review`)
+- [x] Code reviewed by ≥ 1 engineer (cross-model LLM adversarial review, 2026-06-04 — 3 layers; 2 decisions resolved, 4 patches applied, 3 deferred). See Review Findings.
 - [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check` green from root, backend visibly exercised; `pnpm --filter backend build` exits 0.
 - [x] Documented: README backend DB section + `.env.example` updated + this story file.
 - [x] Committed to `master` (no remote — no PR, same as E0-S1/E0-S2). `sprint-status.yaml` updated.
@@ -372,3 +372,28 @@ Resumed in a fresh, healthy session. All "Remaining steps" 1–6 executed and ve
 | 2026-06-01 | 1.0 | Story file created by Story Context Engine. Status `ready-for-dev`. 12 ACs, 14 tasks. | Claude (Story Context Engine) |
 | 2026-06-01 | 1.1 | Implementation started, then PAUSED mid-flight (session I/O degraded). Source + deps written, uncommitted. | Claude (bmad-dev-story, Opus 4.8) |
 | 2026-06-04 | 1.2 | Resumed in healthy session: schema fix, migrations generated + applied (pgvector 0.8.2, HNSW), seed + `<=>` integration test PASS, all gates green. Compose Postgres remapped to host 5433. Status → `review`. | Claude (bmad-dev-story, Opus 4.8) |
+| 2026-06-04 | 1.3 | Cross-model adversarial code review (3 layers). Resolved 2 decisions (env AC#8 fail-fast option-b implemented; FK CASCADE kept w/ rationale) + applied 4 patches (integration false-green, pool try/finally, seed upsert+dim, rollback env guard). 3 LOW items deferred. All gates re-verified green. Status → `done`. | Claude (bmad-code-review, Opus 4.8) |
+
+### Review Findings
+
+> Adversarial code review of commit `885b787` (2026-06-04) — three parallel layers: Blind Hunter, Edge Case Hunter, Acceptance Auditor. 2 decision-needed, 4 patch, 3 deferred, ~7 dismissed (incl. agents' own rejected false-positives).
+
+**Decision-needed → RESOLVED (Eugene delegated "your pick" 2026-06-04):**
+
+- [x] [Review][Decision→Patch] `DATABASE_URL` bare default applied in production AND test — no fail-fast (AC #8) — `src/config/env.ts`. **Resolved: implemented AC #8 option (b).** `env.ts` now defaults to the local Postgres ONLY when `NODE_ENV` is `development`/`test`; in production (or any other env) `DATABASE_URL` is REQUIRED and boot fails fast via a zod transform that adds a custom issue. `DATABASE_URL` is also `.min(1)` so an empty string is rejected. Added 4 env tests (dev/test default, production-requires, explicit-URL-used, empty-rejected). DoD "fails fast when required-and-missing" now holds. (blind+edge+auditor)
+- [x] [Review][Decision→Kept w/ rationale] All FKs use `ON DELETE CASCADE` vs the `NO ACTION`+soft-delete preference for `children`. **Resolved: kept CASCADE, documented.** Rationale: LOW severity ("prefer", not a hard rule); CASCADE cleanly supports the eventual GDPR Art.17 *hard*-purge after the soft-delete grace (a user hard-delete cascades children/conversations/family_facts/messages), whereas `NO ACTION` would force the purge job to delete in dependency order. Regenerating an already-applied migration for a low-value stylistic change isn't worth the churn while tables are empty. If the team wants strict adherence, it's a trivial follow-up additive migration. (auditor)
+
+**Patch → ALL FIXED (2026-06-04):**
+
+- [x] [Review][Patch] Integration test false-green when `RUN_DB_TESTS=1` but DB unreachable — `src/__tests__/db.integration.test.ts`. **Fixed:** removed the swallow-all `dbReachable()` probe + the per-test early-`return`s; `beforeAll` now runs `SELECT 1` via the real `getDb()` pool, so an unreachable DB under the opt-in flag FAILS the suite (verified: 2 failed when Docker was down, 2 passed when up). Eliminates the dual-pool/timeout mismatch too. (blind+edge+auditor)
+- [x] [Review][Patch] Pool not closed on the error path — `migrate.ts`/`rollback.ts`/`seed.ts`. **Fixed:** each script body wrapped in `try { … } finally { await pool.end()/closeDb() }`. (blind+edge)
+- [x] [Review][Patch] `db:seed` destructive + random UUID + no dim print (AC #6) — `src/db/seed.ts`. **Fixed:** now upserts a user + family_fact on FIXED UUIDs via `.onConflictDoNothing()` (non-destructive, leaves other rows intact), removed the `TRUNCATE`, and logs `embedding dim=1536`. Verified idempotent across two consecutive runs. (auditor)
+- [x] [Review][Patch] `rollback.ts` guard only blocked `production` — `src/db/rollback.ts`. **Fixed:** now allows ONLY `NODE_ENV` `development`/`test`; refuses any other value (production/staging/empty/unknown). Docstring + try/finally updated. (blind)
+
+**Deferred (real, not blocking — logged to deferred-work.md):**
+
+- [x] [Review][Defer] `0001_init.sql` is not self-contained — uses `vector(1536)`/HNSW without its own `CREATE EXTENSION` — `drizzle/0001_init.sql:37,66` — deferred. Correct via the `_journal.json` order under `db:migrate`, but fails if applied out-of-band (RDS portability, DEC-015). Owner: E0-S5 (RDS provisioning). (edge+blind)
+- [x] [Review][Defer] `vector.ts` helpers lack input guards — `toVectorLiteral([])` → invalid `'[]'` literal; `makeDeterministicEmbedding(0|neg|non-int)` degenerate/throws; `toVectorLiteral` currently unused — `src/db/vector.ts` — deferred. Latent foot-guns only when E3 wires real raw-SQL embedding paths. Owner: E3 (family-memory). (blind+edge)
+- [x] [Review][Defer] `DB_POOL_MAX` > 100 throws at boot via `.max(100)`, undocumented in `.env.example` — `src/config/env.ts:22` — deferred. Minor ops footgun. Owner: E0-S5 (prod pool tuning). (blind)
+
+**Dismissed (noise / documented / rejected false-positives):** `0002_pgvector` naming divergence (documented in Dev Agent Record + blessed by story Dev Notes; substance of AC #4 met); integration test truncates the DB (intended for a disposable test DB); and the agents' own rejected FPs — `RESTART IDENTITY` on uuid PKs (harmless no-op), cosine target/distractor distinguishability (verified: distance 0 vs 0.95), `DB_POOL_MAX` coercion bounds (correctly enforced), `closeDb()` double-call (guarded + idempotent), embedding NaN/Inf (always finite).

@@ -16,12 +16,15 @@ async function main(): Promise<void> {
   const env = loadEnv();
   const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 1 });
   const db = drizzle(pool);
-  // eslint-disable-next-line no-console
-  console.log('[migrate] applying migrations from ./drizzle ...');
-  await migrate(db, { migrationsFolder: './drizzle' });
-  // eslint-disable-next-line no-console
-  console.log('[migrate] done');
-  await pool.end();
+  try {
+    // eslint-disable-next-line no-console
+    console.log('[migrate] applying migrations from ./drizzle ...');
+    await migrate(db, { migrationsFolder: './drizzle' });
+    // eslint-disable-next-line no-console
+    console.log('[migrate] done');
+  } finally {
+    await pool.end();
+  }
 }
 
 main().catch((err: unknown) => {

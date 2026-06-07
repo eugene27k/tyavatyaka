@@ -1,34 +1,42 @@
 import 'dotenv/config';
 
-import { sql } from 'drizzle-orm';
-
 import { closeDb, getDb } from './client';
 import { familyFacts, users } from './schema';
 import { makeDeterministicEmbedding } from './vector';
 
 /**
- * Idempotent dev seed (run via `pnpm --filter backend db:seed`): truncates the
- * app tables, then inserts one user + one family_fact with a deterministic
- * 1536-dim embedding. Safe to re-run. NOT for production.
+ * Idempotent dev seed (run via `pnpm --filter backend db:seed`): upserts one
+ * user + one family_fact (both on fixed UUIDs) with a deterministic 1536-dim
+ * embedding. Non-destructive and safe to re-run — it leaves any other rows
+ * untouched and conflicts are no-ops. NOT for production.
  */
+const SEED_USER_ID = '00000000-0000-0000-0000-000000000001';
+const SEED_FACT_ID = '00000000-0000-0000-0000-000000000002';
+
 async function main(): Promise<void> {
   const db = getDb();
-  await db.execute(
-    sql`TRUNCATE TABLE family_facts, messages, conversations, children, users RESTART IDENTITY CASCADE`,
-  );
-  const inserted = await db.insert(users).values({}).returning();
-  const user = inserted[0];
-  if (!user) {
-    throw new Error('[seed] failed to insert seed user');
+  try {
+    await db.insert(users).values({ id: SEED_USER_ID }).onConflictDoNothing();
+
+    const embedding = makeDeterministicEmbedding();
+    await db
+      .insert(familyFacts)
+      .values({
+        id: SEED_FACT_ID,
+        userId: SEED_USER_ID,
+        content: 'Seed fact: child sleeps best after a warm bath.',
+        embedding,
+      })
+      .onConflictDoNothing();
+
+    // eslint-disable-next-line no-console
+    console.log(
+      `[seed] upserted user ${SEED_USER_ID} + family_fact ${SEED_FACT_ID} ` +
+        `(embedding dim=${embedding.length})`,
+    );
+  } finally {
+    await closeDb();
   }
-  await db.insert(familyFacts).values({
-    userId: user.id,
-    content: 'Seed fact: child sleeps best after a warm bath.',
-    embedding: makeDeterministicEmbedding(),
-  });
-  // eslint-disable-next-line no-console
-  console.log(`[seed] inserted user ${user.id} + 1 family_fact`);
-  await closeDb();
 }
 
 main().catch((err: unknown) => {
