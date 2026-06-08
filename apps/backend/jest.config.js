@@ -10,6 +10,7 @@ module.exports = {
     '!src/server.ts',
     '!src/db/**',
     '!src/types/**',
+    '!src/queue/worker.ts',
   ],
   coverageReporters: ['text', 'lcov'],
 };

@@ -1,6 +1,6 @@
-import type { LoggerOptions } from 'pino';
+import pino, { type Logger, type LoggerOptions } from 'pino';
 
-import type { Env } from '../config/env';
+import { loadEnv, type Env } from '../config/env';
 
 /**
  * Pino logger options for Fastify.
@@ -43,4 +43,17 @@ export function loggerOptions(env: Env): LoggerOptions {
   }
 
   return base;
+}
+
+/**
+ * Standalone Pino logger for non-Fastify contexts (the BullMQ worker process,
+ * migrate/seed scripts). Lazy singleton sharing the same options as the API.
+ */
+let standalone: Logger | undefined;
+
+export function getLogger(): Logger {
+  if (!standalone) {
+    standalone = pino(loggerOptions(loadEnv()));
+  }
+  return standalone;
 }

@@ -28,6 +28,9 @@ env validation, and local Docker infra.
 | `pnpm --filter backend db:migrate` | Apply all pending migrations to `DATABASE_URL` (idempotent) |
 | `pnpm --filter backend db:rollback` | **Dev-only** reset: drop app tables + Drizzle journal, then re-migrate |
 | `pnpm --filter backend db:seed` | Insert one user + one `family_facts` row (deterministic 1536-dim embedding) |
+| `pnpm --filter backend worker:dev` | Run the BullMQ worker with hot-reload (needs Redis up) |
+| `pnpm --filter backend worker` | Run the compiled worker (`node dist/queue/worker.js`) |
+| `pnpm --filter backend test:integration:redis` | BullMQ enqueue→process round-trip test (needs Redis up) |
 
 These are also wired into the root aggregate scripts (`pnpm lint`,
 `pnpm typecheck`, `pnpm test` run across all workspaces).
@@ -73,6 +76,30 @@ pnpm --filter backend test:integration   # prove the <=> cosine query end-to-end
   `RUN_DB_TESTS=1` **and** the DB is reachable; otherwise it self-skips so plain
   `pnpm test` / CI without Postgres stays green. `pnpm --filter backend test:integration`
   sets the flag for you (cross-platform via `cross-env`).
+
+## Background jobs (Redis + BullMQ)
+
+The worker (`src/queue/`) runs as a **separate process** from the API (own ECS
+service later). The API enqueues; the worker consumes `default` + `low-priority`,
+retries 3× with exponential backoff, and routes exhausted jobs to a `dead-letter`
+queue. A recurring `health-check` job logs a heartbeat every 5 minutes.
+
+```bash
+docker compose up -d redis            # redis:7 on 127.0.0.1:6379
+pnpm --filter backend worker:dev      # start the worker (hot-reload)
+pnpm --filter backend test:integration:redis   # prove enqueue→process round-trip
+```
+
+- **Connection:** driven by `REDIS_URL`. BullMQ gets a parsed options object
+  (with the required `maxRetriesPerRequest: null`), not a shared ioredis client —
+  this avoids the dual-ioredis-copy type clash and lets BullMQ own its client.
+- **REDIS_URL unset:** the API still runs (rate-limiter falls back to in-memory);
+  the worker refuses to start with a clear error.
+- **Real jobs** (memory extraction, GDPR export, anonymous 24h cleanup, daily
+  check-in scheduler, conversation summarization) are their own later stories —
+  this story ships the framework + the health-check example only. (Closes
+  readiness finding C10.)
+- **bull-board dashboard:** deferred (belongs with the auth-gated admin/Retool work).
 
 ## Health check
 
