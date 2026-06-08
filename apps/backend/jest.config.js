@@ -3,7 +3,13 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/src/__tests__/**/*.test.ts'],
   clearMocks: true,
-  collectCoverage: false,
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/__tests__/**', '!src/server.ts'],
+  collectCoverage: true,
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/__tests__/**',
+    '!src/server.ts',
+    '!src/db/**',
+    '!src/types/**',
+  ],
   coverageReporters: ['text', 'lcov'],
 };

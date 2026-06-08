@@ -4,9 +4,7 @@ import { z } from 'zod';
  * Environment schema for the Тяватяка backend (API gateway).
  *
  * Validated at boot — invalid/missing required vars fail fast with a clear
- * message rather than surfacing as confusing runtime errors later. Extra env
- * vars (e.g. DATABASE_URL added in E0-S3) are ignored here until a story adds
- * them to the schema.
+ * message rather than surfacing as confusing runtime errors later.
  */
 // Local docker-compose Postgres. Host port 5433 (compose maps 5433->container
 // 5432) to avoid colliding with a native PostgreSQL on the default 5432.
@@ -16,15 +14,23 @@ const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().max(65535).default(3000),
+    HOST: z.string().min(1).default('0.0.0.0'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
+    // CORS allow-list. `*` reflects any origin (fine for the no-auth scaffold);
+    // production should set an explicit comma-separated list of origins. Parsed
+    // in app.ts. (AC #7 / hardening — env-driven, tightened before auth in E1-S3.)
+    CORS_ORIGIN: z.string().min(1).default('*'),
     // Database (E0-S3, AC #8 option b). Required (fail-fast) in production/any
     // non-local env; defaults to the local docker Postgres ONLY for development
-    // and test, so `pnpm dev` + unit tests work with zero config. Non-empty when
-    // provided. The local default is resolved in the transform below.
+    // and test, so `pnpm dev` + unit tests work with zero config.
     DATABASE_URL: z.string().min(1).optional(),
     DB_POOL_MAX: z.coerce.number().int().positive().max(100).default(20),
+    // Redis (E0-S6). Optional here: when set, the rate-limiter uses a shared
+    // Redis store (correct across instances); when unset, an in-memory store
+    // (per-instance) is used. Full BullMQ/cron wiring lands in E0-S6.
+    REDIS_URL: z.string().min(1).optional(),
   })
   .transform((env, ctx) => {
     const isLocalEnv = env.NODE_ENV === 'development' || env.NODE_ENV === 'test';
@@ -57,4 +63,18 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
   return parsed.data;
+}
+
+/**
+ * Parse CORS_ORIGIN into the value @fastify/cors expects:
+ * `'*'` → `true` (reflect any origin); otherwise a string[] allow-list.
+ */
+export function parseCorsOrigin(value: string): true | string[] {
+  if (value.trim() === '*') {
+    return true;
+  }
+  return value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }

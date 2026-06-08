@@ -1,6 +1,6 @@
 # Story 0.2: Fastify backend bootstrap
 
-Status: review
+Status: done
 
 <!-- Story file v1.0 — generated 2026-06-01 by Story Context Engine for Тяватяка (tyavatyaka) -->
 <!-- Epic: E0 Foundation & Setup | Sprint: S0 (weeks 1-2) | Position: SECOND story; populates apps/backend/ inside the existing pnpm monorepo created by E0-S1 -->
@@ -34,6 +34,47 @@ so that **all subsequent backend stories (auth E1-S3, Postgres E0-S3, chat E2, m
 9. **AC #9 — Health endpoint test passes:** A test for `GET /api/v1/health` uses Fastify's **`app.inject()`** (no real network socket) and asserts status 200 and the `{ status: 'ok', version, env }` body shape. `pnpm --filter backend test` exits 0 with a coverage report emitted. Plus an env-schema validation test (valid parses; invalid throws/exits). Coverage ≥ 80 % on new non-trivial code (DoD §5).
 10. **AC #10 — ESLint config chains to root:** `apps/backend/.eslintrc.cjs` uses **ESLint v8** with a Node + TypeScript config (`@typescript-eslint`), `root: false`, chaining to the root `../../.eslintrc.cjs` (mirroring the mobile pattern, but with a Node — not Expo — base). `pnpm --filter backend lint` exits 0; `pnpm format:check` from root stays green.
 11. **AC #11 — Version-drift escalation honored:** Before pinning, the dev agent runs `npm view fastify dist-tags` and verifies Fastify 4.x is still maintained. If 4.x is fine → use 4.x per architecture §5.1 / DEC-014. If 4.x is EOL/deprecated OR there is a strong reason to use 5.x → **STOP and escalate to Eugene** (mirroring the Expo SDK 51→56 precedent DEC-PRD-022) — do NOT silently bump the major. The chosen version and the result of the check are documented in the Dev Agent Record. (As of 2026-06-01 the `four` dist-tag is alive — see Dev Notes — so the default path is "use 4.x, no escalation".)
+
+## Review Findings (code review 2026-06-07, Opus 4.8 — 3-layer adversarial)
+
+> Reviewed commit `7b0ea2c` (E0-S2 as shipped) against this spec. Same-model caveat noted (impl + review both Opus 4.8); mitigated via 3 independent adversarial subagents (Blind Hunter, Edge Case Hunter, Acceptance Auditor). All findings verified against the live working tree. **Outcome: Changes Requested** — the dev pass claimed 11/11 ACs met; the review found 1 hard NOT-MET + 4 PARTIALLY-MET ACs plus real runtime defects.
+
+### Patch findings — ALL RESOLVED 2026-06-07 (Opus 4.8)
+
+- [x] [Review][Patch][HIGH] **AC #5 — no `setNotFoundHandler`.** ✅ Added `app.setNotFoundHandler` → `{error:'Not Found', code:'NOT_FOUND', request_id}`. New test asserts the 404 *body shape* (not just status). [src/lib/errors.ts, __tests__/health.test.ts]
+- [x] [Review][Patch][HIGH] **AC #5 — wrong/missing machine codes.** ✅ New `codeForStatus()` maps by status: `INTERNAL_SERVER_ERROR` (5xx), `VALIDATION_ERROR` (400+validation), `RATE_LIMITED` (429), `BAD_REQUEST`/`UNAUTHORIZED`/`FORBIDDEN`/`NOT_FOUND`/`CONFLICT`. `errors.test.ts` covers all. [src/lib/errors.ts]
+- [x] [Review][Patch][HIGH] **Malformed/oversized inbound `x-request-id` → 500 + log-injection.** ✅ New `src/lib/requestId.ts` with allow-list `^[A-Za-z0-9._-]{1,128}$` → falls back to UUID. **Root-cause fix:** set `requestIdHeader: false` so Fastify ALWAYS calls `genReqId` (with a header name, Fastify adopts the raw header and skips genReqId — caught by a failing test during the fix). Tests cover newline + 200-char cases. [src/app.ts, src/lib/requestId.ts]
+- [x] [Review][Patch][MEDIUM] **AC #10 — ESLint chains to root.** ✅ Added `'../../.eslintrc.cjs'` to extends; lint green. [.eslintrc.cjs]
+- [x] [Review][Patch][MEDIUM] **AC #7 — `HOST` in schema + used.** ✅ Added `HOST` (default `0.0.0.0`) to `EnvSchema`; `server.ts` now uses `env.HOST`. Also added `REDIS_URL` + `CORS_ORIGIN` to the schema. [src/config/env.ts, src/server.ts]
+- [x] [Review][Patch][MEDIUM] **AC #4 — `*.card`/`*.address` redaction.** ✅ Added both to the Pino redact paths. [src/lib/logger.ts]
+- [x] [Review][Patch][MEDIUM] **errors.ts — sub-400 statusCode.** ✅ `const statusCode = rawStatus >= 400 ? rawStatus : 500;` — 304/200 errors now 500. Test covers the 304 case. [src/lib/errors.ts]
+- [x] [Review][Patch][MEDIUM] **version.ts — guarded disk read.** ✅ try/catch → `'0.0.0'` fallback (cached); `||` instead of `??` so empty-string version also falls back. [src/lib/version.ts]
+- [x] [Review][Patch][MEDIUM] **server.ts — idempotent shutdown + watchdog.** ✅ `closing` reentrancy flag; `setTimeout(()=>exit(1),10s).unref()` watchdog; closes DB + Redis. [src/server.ts]
+- [x] [Review][Patch][LOW] **server.ts — `void main()` guard.** ✅ `if (require.main === module) void main();`. [src/server.ts]
+- [x] [Review][Patch][LOW] **global.d.ts comment.** ✅ Clarified as load-bearing + verified-necessary; delete-on-Fastify-5 note. [src/types/global.d.ts]
+- [x] [Review][Patch][LOW] **AC #9 — coverage emitted.** ✅ `collectCoverage:true` (excludes db/types/server entrypoint). Backend coverage ~83%. [jest.config.js]
+
+### Decision-needed findings — RESOLVED (Eugene 2026-06-07: "fix both now" / best-outcome)
+
+- [x] [Review][Decision][MEDIUM] **CORS allowlist.** ✅ FIXED NOW. `CORS_ORIGIN` env (default `*`) + `parseCorsOrigin()` → `true` for `*`, else `string[]`. `cors.test.ts` covers it. Production sets an explicit origin list; dev stays permissive. [src/app.ts, src/config/env.ts]
+- [x] [Review][Decision][MEDIUM] **Rate-limit Redis store.** ✅ FIXED NOW (pulled forward from E0-S6). `src/lib/rateLimitStore.ts` — ioredis client used when `REDIS_URL` set (multi-instance correct), in-memory fallback otherwise. Closed in graceful shutdown. ioredis added as a dep. [src/app.ts, src/lib/rateLimitStore.ts]
+- [x] [Review][Decision][MEDIUM] **Docker hardening.** ✅ FIXED NOW (pulled forward from E0-S5). Dockerfile: `corepack prepare pnpm@9.15.0 --activate` (pinned), `pnpm deploy --prod /out` (self-contained prod node_modules, no symlink-copy, devDeps pruned). Compose: backend `NODE_ENV=production` (was `development` → would crash on pruned pino-pretty), datastore ports bound to `127.0.0.1`. `docker compose config` valid. [Dockerfile, docker-compose.yml]
+
+### Dismissed (false positives / already-handled — confirmed, not acted on)
+
+- **version.ts Docker ENOENT (Blind #1 CRITICAL):** false positive — resolves correctly to `/app/package.json`. (The unguarded-read concern WAS patched.)
+- **server.ts loadEnv outside try (Blind #13):** acceptable — unhandled rejection → non-zero exit anyway.
+- **PORT 0x10/1e2 coercion (edge #9):** LOW cosmetic noise; not acted on.
+- **E0-S3-superseded items** (`DATABASE_URL` absence, compose port 5432): already fixed by E0-S3.
+
+### Dismissed (false positives / already-handled — not acting)
+
+- **version.ts Docker ENOENT (Blind #1 CRITICAL):** correctly resolves to `/app/package.json` at runtime — Dockerfile copies package.json to `/app/package.json` and `rootDir:src` makes `dist/lib/version.js` → `../../` = `/app`. Not a bug. (The *unguarded read* IS patched above, but the path is correct.)
+- **server.ts loadEnv outside try (Blind #13):** `void main()` + Node 20 unhandled-rejection → non-zero exit anyway; acceptable. Minor, not acting.
+- **PORT 0x10 / 1e2 coercion (edge #9):** zod `coerce.number` accepting hex/exp is cosmetic; real misconfig is rare. Not acting (LOW noise).
+- **E0-S3-superseded items:** several findings reference `DATABASE_URL` absence and compose port 5432 → already changed by E0-S3 (env.ts now has DATABASE_URL+DB_POOL_MAX with fail-fast; compose moved to 5433; closeDb wired into shutdown). Verified in live tree.
+
+---
 
 ## Tasks / Subtasks
 

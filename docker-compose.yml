@@ -18,8 +18,9 @@ services:
     # Host port 5433 (not the default 5432) to avoid colliding with a native
     # PostgreSQL install some dev machines run on 5432. Inside the compose
     # network the backend still reaches it at postgres:5432 (see backend below).
+    # Bound to 127.0.0.1 so the dev DB is never exposed on the LAN.
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -30,8 +31,9 @@ services:
 
   redis:
     image: redis:7
+    # Bound to 127.0.0.1 so the dev Redis (no auth) is never exposed on the LAN.
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis_data:/data
     healthcheck:
@@ -45,14 +47,19 @@ services:
       context: .
       dockerfile: apps/backend/Dockerfile
     environment:
-      NODE_ENV: development
+      # The image is a PRODUCTION build (devDependencies pruned, incl.
+      # pino-pretty). Run it as production so the logger uses the JSON transport
+      # — overriding to `development` here would crash on the missing
+      # pino-pretty transport. For pretty local logs, run `pnpm --filter backend
+      # dev` on the host instead of the container.
+      NODE_ENV: production
       PORT: '3000'
       LOG_LEVEL: info
-      # Reserved for later stories — backend doesn't require these yet.
+      # Service-name hosts (compose network); DB is on the container's 5432.
       DATABASE_URL: postgres://tyavatyaka:tyavatyaka_dev@postgres:5432/tyavatyaka
       REDIS_URL: redis://redis:6379
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       postgres:
         condition: service_healthy
