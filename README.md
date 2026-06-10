@@ -1,5 +1,8 @@
 # Тяватяка (tyavatyaka)
 
+<!-- CI badge activates once the repo is pushed to GitHub. Replace OWNER/REPO. -->
+[![CI](https://github.com/OWNER/tyavatyaka/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/tyavatyaka/actions/workflows/ci.yml)
+
 AI-помічниця для українських мам з дитиною 6–24 місяців.
 
 > **Status:** Foundation in progress. Sprint S0 — see `_bmad-output/implementation-artifacts/sprint-status.yaml`.
