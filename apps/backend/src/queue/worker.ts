@@ -9,6 +9,7 @@ import { getQueueConnectionOptions } from './connection';
 import { runJob } from './processors';
 import { registerRecurringJobs } from './recurring';
 import {
+  DEFAULT_JOB_OPTS,
   QUEUE_NAMES,
   closeQueues,
   getDeadLetterQueue,
@@ -29,10 +30,13 @@ async function main(): Promise<void> {
 
   if (!connection) {
     log.error('REDIS_URL is not set — worker cannot start. Set REDIS_URL and retry.');
-    process.exit(1);
+    // `return process.exit(1)` (process.exit returns `never`) makes TS narrow
+    // `connection` to non-undefined below and guarantees no fall-through.
+    return process.exit(1);
   }
 
   const deadLetter = getDeadLetterQueue();
+  const defaultMaxAttempts = DEFAULT_JOB_OPTS.attempts ?? 1;
 
   // One Worker per consumed queue; both share the job router + DLQ handler.
   const workers = [QUEUE_NAMES.default, QUEUE_NAMES.lowPriority].map(
@@ -45,20 +49,46 @@ async function main(): Promise<void> {
 
   for (const worker of workers) {
     worker.on('failed', (job, err) => {
-      if (!job) {
-        return;
-      }
-      log.warn({ jobId: job.id, name: job.name, err: err.message }, 'job failed');
-      const maxAttempts = job.opts.attempts ?? 1;
-      if (deadLetter && shouldRouteToDeadLetter(job.attemptsMade, maxAttempts)) {
-        void deadLetter.add('dead-letter', {
-          originalQueue: job.queueName,
-          name: job.name,
-          data: job.data as unknown,
-          failedReason: err.message,
-          failedAt: new Date().toISOString(),
-        });
-        log.error({ jobId: job.id, name: job.name }, 'job exhausted retries → dead-letter');
+      // Defensive: BullMQ can surface non-Error values; never let the handler
+      // itself throw (an uncaught throw in a 'failed' listener crashes the proc).
+      try {
+        if (!job) {
+          return;
+        }
+        const reason = err instanceof Error ? err.message : String(err);
+        log.warn({ jobId: job.id, name: job.name, err: reason }, 'job failed');
+        const maxAttempts = job.opts.attempts ?? defaultMaxAttempts;
+        if (deadLetter && shouldRouteToDeadLetter(job.attemptsMade, maxAttempts)) {
+          // Fire-and-forget would swallow a rejected DLQ write (lost failure
+          // record under the exact Redis instability that produces it — review
+          // E0-S6 C1/F4). Catch + log so the loss is at least observable.
+          deadLetter
+            .add('dead-letter', {
+              originalQueue: job.queueName,
+              name: job.name,
+              data: job.data as unknown,
+              failedReason: reason,
+              failedAt: new Date().toISOString(),
+            })
+            .then(() =>
+              log.error({ jobId: job.id, name: job.name }, 'job exhausted retries → dead-letter'),
+            )
+            .catch((dlqErr: unknown) =>
+              log.error(
+                {
+                  jobId: job.id,
+                  name: job.name,
+                  err: dlqErr instanceof Error ? dlqErr.message : String(dlqErr),
+                },
+                'FAILED to write dead-letter record — failure payload lost',
+              ),
+            );
+        }
+      } catch (handlerErr: unknown) {
+        log.error(
+          { err: handlerErr instanceof Error ? handlerErr.message : String(handlerErr) },
+          'error inside failed-handler',
+        );
       }
     });
 

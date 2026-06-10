@@ -1,5 +1,7 @@
 import { Queue, type JobsOptions } from 'bullmq';
 
+import { getLogger } from '../lib/logger';
+
 import { getQueueConnectionOptions } from './connection';
 
 /** Queue names — the single source of truth (string-typed so tests can assert them). */
@@ -46,6 +48,11 @@ function getOrCreateQueue(name: QueueName): Queue | undefined {
   let queue = queues.get(name);
   if (!queue) {
     queue = new Queue(name, { connection, defaultJobOptions: DEFAULT_JOB_OPTS });
+    // A Queue's connection emits 'error' on Redis trouble; an EventEmitter with
+    // no 'error' listener throws and crashes the process (review E0-S6 M3).
+    queue.on('error', (err) => {
+      getLogger().error({ err: err.message, queue: name }, 'queue error');
+    });
     queues.set(name, queue);
   }
   return queue;

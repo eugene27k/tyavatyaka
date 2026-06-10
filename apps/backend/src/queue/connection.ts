@@ -1,40 +1,56 @@
-import type { RedisOptions } from 'bullmq';
+import { Redis, type RedisOptions } from 'ioredis';
 
 import { loadEnv } from '../config/env';
 
 /**
- * BullMQ Redis connection options parsed from `REDIS_URL`.
+ * BullMQ Redis connection options derived from `REDIS_URL`.
  *
- * We hand BullMQ a plain OPTIONS object (not a pre-built ioredis instance) so it
- * creates + owns its client. This avoids the dual-`ioredis`-copy type clash
- * (BullMQ bundles its own ioredis; passing an instance from the app's copy fails
- * `exactOptionalPropertyTypes`) and is the pattern BullMQ documents.
+ * We hand BullMQ a plain OPTIONS object (not a live ioredis instance): passing
+ * an instance trips a dual-`ioredis`-copy type clash under
+ * `exactOptionalPropertyTypes` (BullMQ's bundled ioredis vs the app's copy are
+ * nominally distinct). To still get CORRECT parsing of `rediss://` TLS,
+ * percent-encoded credentials, IPv6 hosts and the `/db` path — which a
+ * hand-rolled `new URL()` parser got wrong (review E0-S6 F1/F2/F3) — we let
+ * ioredis parse the URL via a throwaway, never-connected instance
+ * (`lazyConnect`, immediately disconnected) and lift its resolved `.options`.
  *
- * BullMQ REQUIRES `maxRetriesPerRequest: null` (it manages blocking commands
- * itself). Returns `undefined` when `REDIS_URL` is unset — callers guard.
+ * BullMQ REQUIRES `maxRetriesPerRequest: null` (it manages blocking commands).
+ * Returns `undefined` when `REDIS_URL` is unset — callers guard.
  */
 export function getQueueConnectionOptions(): RedisOptions | undefined {
   const env = loadEnv();
   if (!env.REDIS_URL) {
     return undefined;
   }
-  const url = new URL(env.REDIS_URL);
+  // Throwaway parser: ioredis fully resolves host/port/tls/username/password/db
+  // from the URL string. We never connect it.
+  const parser = new Redis(env.REDIS_URL, { lazyConnect: true });
+  const parsed = parser.options;
+  parser.disconnect();
+
+  // Build conditionally — exactOptionalPropertyTypes forbids assigning
+  // `undefined` to optional fields, so only set what ioredis resolved.
   const options: RedisOptions = {
-    host: url.hostname,
-    port: url.port ? Number(url.port) : 6379,
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
   };
-  if (url.username) {
-    options.username = url.username;
+  if (parsed.host) {
+    options.host = parsed.host;
   }
-  if (url.password) {
-    options.password = url.password;
+  if (parsed.port !== undefined) {
+    options.port = parsed.port;
   }
-  // redis://host:port/<db>
-  const dbPath = url.pathname.replace(/^\//, '');
-  if (dbPath) {
-    options.db = Number(dbPath);
+  if (parsed.db !== undefined) {
+    options.db = parsed.db;
+  }
+  if (parsed.username) {
+    options.username = parsed.username;
+  }
+  if (parsed.password) {
+    options.password = parsed.password;
+  }
+  if (parsed.tls) {
+    options.tls = parsed.tls;
   }
   return options;
 }

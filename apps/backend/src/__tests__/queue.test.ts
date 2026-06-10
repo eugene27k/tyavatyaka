@@ -53,9 +53,19 @@ describe('connection guard', () => {
     expect(getQueueConnectionOptions()).toBeUndefined();
   });
 
-  it('parses REDIS_URL into connection options with maxRetriesPerRequest null', () => {
+  it('parses REDIS_URL with the BullMQ-required maxRetriesPerRequest: null', () => {
     process.env.REDIS_URL = 'redis://localhost:6379';
     const opts = getQueueConnectionOptions();
     expect(opts).toMatchObject({ host: 'localhost', port: 6379, maxRetriesPerRequest: null });
+  });
+
+  it('enables TLS + decodes credentials + db for a rediss:// URL (review E0-S6 F1/F2/F3)', () => {
+    process.env.REDIS_URL = 'rediss://user:p%40ss@example.com:6380/2';
+    const opts = getQueueConnectionOptions();
+    expect(opts?.host).toBe('example.com');
+    expect(opts?.port).toBe(6380);
+    expect(Boolean(opts?.tls)).toBe(true);
+    expect(opts?.password).toBe('p@ss');
+    expect(opts?.db).toBe(2);
   });
 });

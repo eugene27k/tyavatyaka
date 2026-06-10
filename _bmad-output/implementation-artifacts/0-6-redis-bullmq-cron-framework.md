@@ -2,6 +2,33 @@
 
 Status: review
 
+## Review Findings (code review 2026-06-10, Opus 4.8 — 2-layer adversarial + inline auditor)
+
+> Reviewed the E0-S6 commit (`cbb2a30`). Same-model caveat (impl + review both Opus 4.8); mitigated via 2 independent adversarial subagents (Blind Hunter, Edge Case Hunter) + inline AC audit. **All 9 ACs were met** — findings are robustness/correctness quality, not AC violations. **Root-cause insight:** the hand-rolled `new URL()` parser in `connection.ts` diverged from how `rateLimitStore.ts` treats the URL (raw → ioredis), causing 3 findings at once. Fixed at the root.
+
+### Patches applied (2026-06-10)
+
+- [x] [Review][Patch][CRITICAL] **F4/C1 — `void deadLetter.add()` swallowed rejections** → unhandled-rejection crash + silent loss of the DLQ record under the exact Redis instability that produces exhausted jobs. Now `.then()/.catch()` with explicit "payload lost" error log. [worker.ts]
+- [x] [Review][Patch][HIGH] **F1 — `rediss://` TLS silently dropped** (plaintext downgrade / connection failure against managed Redis). Root-caused: connection.ts no longer hand-parses; it lets ioredis resolve the URL (throwaway `lazyConnect` instance) and lifts host/port/**tls**/username/password/db. New test asserts TLS on. [connection.ts]
+- [x] [Review][Patch][MEDIUM] **F2 — `db: NaN` from non-numeric URL path** — eliminated (ioredis parses db correctly; no `Number(path)`). [connection.ts]
+- [x] [Review][Patch][MEDIUM] **F3 — URL-encoded password not decoded** (`p%40ss` → auth failure) — eliminated (ioredis decodes userinfo). New test asserts `p@ss`. [connection.ts]
+- [x] [Review][Patch][MEDIUM] **M3 — no `'error'` listener on Queue instances** → an EventEmitter 'error' with no listener crashes the process. Added in `getOrCreateQueue` (covers all queues). [queues.ts]
+- [x] [Review][Patch][HIGH] **H1 — `process.exit(1)` didn't narrow `connection`** → `return process.exit(1)` (never) so TS narrows + no fall-through with undefined connection. [worker.ts]
+- [x] [Review][Patch][LOW] **F5 — `failed` handler could throw on a non-Error `err`** → wrapped in try/catch + `err instanceof Error ? .message : String(err)`. [worker.ts]
+- [x] [Review][Patch][LOW] **M2 — `maxAttempts ?? 1` magic number** → references `DEFAULT_JOB_OPTS.attempts`. [worker.ts]
+
+### Deferred / dismissed
+
+- **H2 (orphaned repeatable on pattern change → `upsertJobScheduler`):** valid but LOW for a health-check (changing its cron is rare + harmless). Logged as a follow-up nicety; not worth the churn now. `queue.add(repeat)` is idempotent for the unchanged pattern (verified).
+- **Dismissed (verified non-issues):** DLQ off-by-one (Edge Hunter traced bullmq 5.78 source: `attemptsMade` pre-incremented → `>=` correct, fires exactly once on final attempt); double recurring-registration (called once on defaultQueue); double-close (rate-limit + queue are separate clients/processes); IPv6 `[::1]` (works); `enableReadyCheck:false` (required by BullMQ).
+- **Deferred LOW (note only):** F6 stalled-job DLQ nuance (verified jobs do NOT get stuck), F7 getLogger env-caching (test-only), pino flush-on-exit.
+
+### Bonus fix surfaced during review
+- **ioredis version skew:** backend had `ioredis@^5.4.1` resolving to 5.11.1 while bullmq + rate-limit used root 5.10.1 — pinned backend to **`ioredis: 5.10.1`** (matches bullmq's exact pin) to reduce copy/type drift. (The instance-vs-options BullMQ type clash is independently avoided by passing options, not an instance.)
+
+### Outcome
+All static gates green (typecheck/lint/build/format); **41 unit tests pass** (+2 new: TLS/credential parsing, db parsing). Live Redis round-trip remains gated (`RUN_REDIS_TESTS=1`) and still pending a real run (Docker was down) — does not block the code-review, but flagged for final verification.
+
 <!-- Story file v1.0 — 2026-06-07 for Тяватяка (tyavatyaka) -->
 <!-- Epic: E0 Foundation & Setup | Sprint: S0 | Position: adds the job-queue + recurring-job layer to apps/backend (E0-S2 done, E0-S3 done). Closes readiness finding C10. -->
 
