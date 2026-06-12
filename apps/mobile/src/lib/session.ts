@@ -5,9 +5,13 @@ import { clearToken, getRefreshToken, getToken, setTokens } from './secureStorag
 
 export type StartRoute = 'Main' | 'Welcome';
 
+/** Why a session ended — drives the Welcome banner. 'revoked' = remote lock (E1-S11). */
+export type SessionNotice = 'revoked';
+
 export interface StartDecision {
   route: StartRoute;
   userId: string | null;
+  notice?: SessionNotice;
 }
 
 const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -57,6 +61,7 @@ export interface LaunchDecision {
   userId: string | null;
   /** Present only when route === 'ConsentUpdate'. */
   consent?: { version: string; changeSummaryUk: string | null };
+  notice?: SessionNotice;
 }
 
 /**
@@ -86,6 +91,10 @@ export async function resolveStartRoute(): Promise<StartDecision> {
     if (err instanceof ApiRequestError) {
       // Expired / revoked refresh token → fully signed out.
       await clearToken();
+      // A remote account lock (E1-S11) → tell the user it was a security action.
+      if (err.code === 'REFRESH_REVOKED') {
+        return { route: 'Welcome', userId: null, notice: 'revoked' };
+      }
       return { route: 'Welcome', userId: null };
     }
     // Offline / transient — keep the user in the app optimistically, with the
@@ -102,7 +111,9 @@ export async function resolveStartRoute(): Promise<StartDecision> {
 export async function resolveLaunch(): Promise<LaunchDecision> {
   const base = await resolveStartRoute();
   if (base.route !== 'Main') {
-    return { route: base.route, userId: base.userId };
+    return base.notice
+      ? { route: base.route, userId: base.userId, notice: base.notice }
+      : { route: base.route, userId: base.userId };
   }
   try {
     const status = await getConsentStatus();

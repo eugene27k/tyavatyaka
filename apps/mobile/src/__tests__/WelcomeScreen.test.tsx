@@ -9,14 +9,13 @@ const metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function renderWelcome() {
+function renderWelcome(params?: { notice?: 'revoked' }) {
   const navigation = { navigate: jest.fn() };
   const utils = render(
     <SafeAreaProvider initialMetrics={metrics}>
-      {/* route prop is unused by the screen; cast keeps the test focused */}
       <WelcomeScreen
         navigation={navigation as never}
-        route={{ key: 'w', name: 'Welcome' } as never}
+        route={{ key: 'w', name: 'Welcome', params } as never}
       />
     </SafeAreaProvider>,
   );
@@ -45,5 +44,12 @@ describe('WelcomeScreen', () => {
     const { getByText, navigation } = renderWelcome();
     fireEvent.press(getByText('Вже маю акаунт → Увійти'));
     expect(navigation.navigate).toHaveBeenCalledWith('Email');
+  });
+
+  it('shows the security banner after a revoked session, and not otherwise', () => {
+    expect(renderWelcome().queryByText(/Сесію завершено з міркувань безпеки/)).toBeNull();
+    expect(
+      renderWelcome({ notice: 'revoked' }).getByText(/Сесію завершено з міркувань безпеки/),
+    ).toBeTruthy();
   });
 });

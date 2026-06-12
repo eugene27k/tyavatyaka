@@ -17,9 +17,17 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
  * Illustration is a styled placeholder — a real SVG (mom + child) is a design
  * task (DESIGN TODO); not blocking.
  */
-export function WelcomeScreen({ navigation }: Props): React.JSX.Element {
+export function WelcomeScreen({ route, navigation }: Props): React.JSX.Element {
+  const revoked = route.params?.notice === 'revoked';
   return (
     <ScreenContainer>
+      {revoked ? (
+        <View style={styles.notice} accessibilityRole="alert">
+          <Text style={styles.noticeText}>
+            Сесію завершено з міркувань безпеки. Увійди знову, будь ласка.
+          </Text>
+        </View>
+      ) : null}
       <View style={styles.body}>
         <View
           style={styles.illustration}
@@ -51,6 +59,15 @@ export function WelcomeScreen({ navigation }: Props): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  notice: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    padding: spacing.md,
+    marginTop: spacing.sm,
+  },
+  noticeText: { ...typography.caption, color: colors.textPrimary },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   illustration: {
     width: 160,

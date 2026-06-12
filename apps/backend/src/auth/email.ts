@@ -26,3 +26,22 @@ export async function sendOtpEmail(email: string, code: string): Promise<void> {
   log.info({ email, code, ttlMinutes: 10 }, '[DEV] OTP email (not actually sent)');
   await Promise.resolve();
 }
+
+/**
+ * Account-lock code delivery (E1-S11). Same dev/prod seam as `sendOtpEmail`: in
+ * production a real provider is required; in dev the code is logged. UA copy
+ * (simple language) is composed by the provider integration later.
+ */
+export async function sendLockEmail(email: string, code: string): Promise<void> {
+  const env = loadEnv();
+  const log = getLogger();
+
+  if (env.NODE_ENV === 'production') {
+    throw new Error(
+      'Email provider not configured (SendGrid/SES) — cannot send account-lock code in production',
+    );
+  }
+
+  log.info({ email, code, ttlMinutes: 10 }, '[DEV] account-lock email (not actually sent)');
+  await Promise.resolve();
+}

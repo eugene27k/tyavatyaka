@@ -21,6 +21,22 @@ export const otpCodes = pgTable('otp_codes', {
 });
 
 /**
+ * lock_codes — one-time codes for the remote account-lock flow (E1-S11). A mom
+ * who lost her phone requests a lock from the web form; this code (emailed,
+ * SHA-256 at rest like OTP) confirms the request before all her sessions are
+ * revoked. Keyed by normalized email; `attempts` backs a 3-strike lockout.
+ */
+export const lockCodes = pgTable('lock_codes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull(),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
  * refresh_tokens — opaque refresh tokens (90-day TTL). Only a SHA-256 hash is
  * stored (`token_hash`); the raw token lives only on the client (secure store).
  * `revoked_at` supports remote logout / device-lock (E1-S11).

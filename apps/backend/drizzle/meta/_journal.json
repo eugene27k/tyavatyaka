@@ -78,6 +78,13 @@
       "when": 1781298554252,
       "tag": "0010_legal_doc_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1781302541038,
+      "tag": "0011_account_lock",
+      "breakpoints": true
     }
   ]
 }

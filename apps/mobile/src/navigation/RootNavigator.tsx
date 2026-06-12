@@ -30,7 +30,7 @@ import type { TemperamentTag } from '@/lib/temperament';
  */
 export type RootStackParamList = {
   Splash: undefined;
-  Welcome: undefined;
+  Welcome: { notice?: 'revoked' } | undefined;
   Email: undefined;
   Otp: { email: string };
   Consent: undefined;

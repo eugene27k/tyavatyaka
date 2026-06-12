@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { isValidEmail, normalizeEmail } from '../auth/crypto';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS } from '../auth/jwt';
-import { refreshSession, requestOtp, verifyOtp } from '../auth/service';
+import { confirmAccountLock, requestAccountLock } from '../auth/lock';
+import { refreshSession, requestOtp, verifyOtp, wasRefreshTokenRevoked } from '../auth/service';
 
 interface OtpRequestBody {
   email?: unknown;
@@ -13,6 +14,13 @@ interface OtpVerifyBody {
 }
 interface RefreshBody {
   refresh_token?: unknown;
+}
+interface LockRequestBody {
+  email?: unknown;
+}
+interface LockConfirmBody {
+  email?: unknown;
+  code?: unknown;
 }
 
 /**
@@ -96,11 +104,77 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
     const tokens = await refreshSession(token);
     if (!tokens) {
-      return reply
-        .status(401)
-        .send({ error: 'Invalid refresh token', code: 'REFRESH_INVALID', request_id: req.id });
+      // Distinguish a security revocation (account lock, E1-S11) from an ordinary
+      // invalid/expired token so the app can show the right message.
+      const revoked = await wasRefreshTokenRevoked(token);
+      return reply.status(401).send({
+        error: revoked ? 'Session ended for security' : 'Invalid refresh token',
+        code: revoked ? 'REFRESH_REVOKED' : 'REFRESH_INVALID',
+        request_id: req.id,
+      });
     }
     return reply.status(200).send(serializeTokens(tokens));
+  });
+
+  // ─── Remote account lock (E1-S11) ───
+  // Requested from the web form (tyavatyaka.com/account/lock) when a device is
+  // lost; confirming the emailed code revokes every session for the account.
+  app.post(
+    '/lock/request',
+    {
+      config: {
+        rateLimit: {
+          max: 3,
+          timeWindow: '1 day',
+          keyGenerator: (req: FastifyRequest) => {
+            const body = req.body as LockRequestBody | undefined;
+            const email = typeof body?.email === 'string' ? normalizeEmail(body.email) : 'anon';
+            return `lock-req:${email}`;
+          },
+        },
+      },
+    },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const body = req.body as LockRequestBody;
+      const email = typeof body.email === 'string' ? body.email : '';
+      if (!isValidEmail(email)) {
+        return reply
+          .status(400)
+          .send({ error: 'Invalid email', code: 'VALIDATION_ERROR', request_id: req.id });
+      }
+      await requestAccountLock(email);
+      // Always 202 — identical response whether or not the email is registered.
+      return reply.status(202).send({ status: 'sent' });
+    },
+  );
+
+  app.post('/lock/confirm', async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = req.body as LockConfirmBody;
+    const email = typeof body.email === 'string' ? body.email : '';
+    const code = typeof body.code === 'string' ? body.code : '';
+    if (!isValidEmail(email) || !/^\d{6}$/.test(code)) {
+      return reply
+        .status(400)
+        .send({ error: 'Invalid email or code', code: 'VALIDATION_ERROR', request_id: req.id });
+    }
+
+    const result = await confirmAccountLock(email, code);
+    if (!result.ok) {
+      const status = result.reason === 'locked' ? 429 : 401;
+      const codeMap = {
+        no_code: 'LOCK_NOT_FOUND',
+        expired: 'LOCK_EXPIRED',
+        locked: 'LOCK_LOCKED',
+        invalid: 'LOCK_INVALID',
+      } as const;
+      return reply.status(status).send({
+        error: 'Lock confirmation failed',
+        code: codeMap[result.reason],
+        request_id: req.id,
+      });
+    }
+
+    return reply.status(200).send({ status: 'locked' });
   });
 }
 

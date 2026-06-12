@@ -137,3 +137,18 @@ export async function refreshSession(rawRefreshToken: string): Promise<IssuedTok
     .where(eq(refreshTokens.id, existing.id));
   return issueTokens(existing.userId);
 }
+
+/**
+ * Did this refresh token exist but get explicitly revoked (vs simply unknown or
+ * expired)? Lets `/refresh` distinguish a security revocation (E1-S11 account
+ * lock) from an ordinary invalid token, so the app can show the right message.
+ */
+export async function wasRefreshTokenRevoked(rawRefreshToken: string): Promise<boolean> {
+  const db = getDb();
+  const rows = await db
+    .select({ revokedAt: refreshTokens.revokedAt })
+    .from(refreshTokens)
+    .where(eq(refreshTokens.tokenHash, sha256(rawRefreshToken)))
+    .limit(1);
+  return Boolean(rows[0]?.revokedAt);
+}

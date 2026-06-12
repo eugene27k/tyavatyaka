@@ -62,6 +62,19 @@ describe('resolveStartRoute (E1-S12)', () => {
     expect(decision).toEqual({ route: 'Welcome', userId: null });
   });
 
+  it('flags a remote-lock revocation so Welcome can explain it', async () => {
+    getToken.mockResolvedValue('access-old');
+    getRefreshToken.mockResolvedValue('refresh-revoked');
+    refreshSession.mockRejectedValue(
+      new ApiRequestError(401, { error: 'Session ended for security', code: 'REFRESH_REVOKED' }),
+    );
+
+    const decision = await resolveStartRoute();
+
+    expect(clearToken).toHaveBeenCalled();
+    expect(decision).toEqual({ route: 'Welcome', userId: null, notice: 'revoked' });
+  });
+
   it('stays in the app optimistically on a network error (offline)', async () => {
     getToken.mockResolvedValue('access-old');
     getRefreshToken.mockResolvedValue('refresh-old');
@@ -172,5 +185,16 @@ describe('resolveLaunch (E1-S13 consent check)', () => {
     getConsentStatus.mockRejectedValue(new Error('network'));
 
     expect(await resolveLaunch()).toEqual({ route: 'Main', userId: 'u-1' });
+  });
+
+  it('propagates a revoked-session notice through to the launch decision', async () => {
+    getToken.mockResolvedValue('a');
+    getRefreshToken.mockResolvedValue('r');
+    refreshSession.mockRejectedValue(
+      new ApiRequestError(401, { error: 'Session ended for security', code: 'REFRESH_REVOKED' }),
+    );
+
+    expect(await resolveLaunch()).toEqual({ route: 'Welcome', userId: null, notice: 'revoked' });
+    expect(getConsentStatus).not.toHaveBeenCalled();
   });
 });

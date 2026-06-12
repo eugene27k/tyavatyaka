@@ -53,10 +53,15 @@ export function SplashScreen({ navigation }: Props): React.JSX.Element {
         }
         if (decision.route === 'Main') {
           setAuthenticated(true, decision.userId ?? undefined);
+          navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+          return;
         }
+        // Welcome — carry a security notice (E1-S11 revoked session) when present.
         navigation.reset({
           index: 0,
-          routes: [{ name: decision.route === 'Welcome' ? 'Welcome' : 'Main' }],
+          routes: [
+            { name: 'Welcome', params: decision.notice ? { notice: decision.notice } : undefined },
+          ],
         });
       }, wait);
     };
