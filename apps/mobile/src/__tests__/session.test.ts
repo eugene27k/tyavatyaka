@@ -1,5 +1,5 @@
 import { ApiRequestError } from '@/lib/api';
-import { resolveLaunch, resolveStartRoute } from '@/lib/session';
+import { decodeJwtSub, resolveLaunch, resolveStartRoute } from '@/lib/session';
 import * as authApi from '@/lib/authApi';
 import * as legalApi from '@/lib/legalApi';
 import * as storage from '@/lib/secureStorage';
@@ -80,7 +80,44 @@ describe('resolveStartRoute (E1-S12)', () => {
     const decision = await resolveStartRoute();
 
     expect(refreshSession).not.toHaveBeenCalled();
+    // 'access-only' is not a JWT → userId can't be recovered → null.
     expect(decision).toEqual({ route: 'Main', userId: null });
+  });
+
+  it('recovers userId from the access-token JWT on the no-refresh path', async () => {
+    getToken.mockResolvedValue(makeJwt('u-42'));
+    getRefreshToken.mockResolvedValue(null);
+
+    const decision = await resolveStartRoute();
+
+    expect(decision).toEqual({ route: 'Main', userId: 'u-42' });
+  });
+});
+
+/** Build a JWT-shaped string with a base64url payload (no Buffer/atob). */
+function makeJwt(sub: string): string {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const s = JSON.stringify({ sub });
+  let payload = '';
+  for (let i = 0; i < s.length; i += 3) {
+    const b0 = s.charCodeAt(i);
+    const b1 = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+    const b2 = i + 2 < s.length ? s.charCodeAt(i + 2) : 0;
+    payload += A.charAt(b0 >> 2) + A.charAt(((b0 & 3) << 4) | (b1 >> 4));
+    if (i + 1 < s.length) payload += A.charAt(((b1 & 15) << 2) | (b2 >> 6));
+    if (i + 2 < s.length) payload += A.charAt(b2 & 63);
+  }
+  return `header.${payload}.sig`;
+}
+
+describe('decodeJwtSub (E1-S12)', () => {
+  it('extracts the sub claim from a JWT', () => {
+    expect(decodeJwtSub(makeJwt('abc-123'))).toBe('abc-123');
+  });
+
+  it('returns null for a non-JWT or malformed token', () => {
+    expect(decodeJwtSub('not-a-jwt')).toBeNull();
+    expect(decodeJwtSub('')).toBeNull();
   });
 });
 

@@ -1,0 +1,2 @@
+ALTER TABLE "legal_documents" ADD CONSTRAINT "legal_documents_doc_type_check" CHECK ("legal_documents"."doc_type" in ('terms', 'privacy'));--> statement-breakpoint
+ALTER TABLE "legal_documents" ADD CONSTRAINT "legal_documents_severity_check" CHECK ("legal_documents"."severity" in ('minor', 'major'));

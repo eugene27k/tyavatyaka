@@ -52,16 +52,20 @@ export function validateProfileUpdate(body: unknown): ProfileValidation {
     update.displayName = name;
   }
 
-  if ('city' in b && b.city !== undefined && b.city !== null) {
-    if (typeof b.city !== 'string') {
+  if ('city' in b && b.city !== undefined) {
+    if (b.city === null) {
+      // Explicit null clears the city (same intent as an empty string).
+      update.city = null;
+    } else if (typeof b.city !== 'string') {
       return { ok: false, error: 'city must be a string' };
+    } else {
+      const city = b.city.trim();
+      if (codePointLength(city) > CITY_MAX) {
+        return { ok: false, error: `city must be at most ${CITY_MAX} characters` };
+      }
+      // Empty string also clears the city (AC #5 skip leaves it unset).
+      update.city = city.length > 0 ? city : null;
     }
-    const city = b.city.trim();
-    if (codePointLength(city) > CITY_MAX) {
-      return { ok: false, error: `city must be at most ${CITY_MAX} characters` };
-    }
-    // Empty string clears the city (AC #5 skip leaves it unset).
-    update.city = city.length > 0 ? city : null;
   }
 
   if ('age_group' in b && b.age_group !== undefined && b.age_group !== null) {

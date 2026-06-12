@@ -60,7 +60,8 @@ export async function refreshSession(refreshToken: string): Promise<AuthTokens> 
 export interface ConsentInput {
   terms: boolean;
   medicalDisclaimer: boolean;
-  marketingEmails: boolean;
+  /** Omit to keep the user's existing marketing preference (E1-S13 re-acceptance). */
+  marketingEmails?: boolean;
 }
 
 /** Record GDPR consent (E1-S4 AC #4). Requires a valid access token. */
@@ -68,7 +69,11 @@ export async function recordConsent(input: ConsentInput): Promise<void> {
   await apiPostAuthed('/api/v1/users/me/consent', {
     consent_terms: input.terms,
     consent_medical_disclaimer: input.medicalDisclaimer,
-    consent_marketing_emails: input.marketingEmails,
+    // Only send marketing when explicitly set; the backend carries forward the
+    // prior value when this key is absent (avoids silently revoking an opt-in).
+    ...(input.marketingEmails !== undefined
+      ? { consent_marketing_emails: input.marketingEmails }
+      : {}),
   });
 }
 

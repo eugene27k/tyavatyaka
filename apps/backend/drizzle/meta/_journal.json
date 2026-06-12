@@ -71,6 +71,13 @@
       "when": 1781267902086,
       "tag": "0009_legal_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1781298554252,
+      "tag": "0010_legal_doc_checks",
+      "breakpoints": true
     }
   ]
 }

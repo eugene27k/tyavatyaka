@@ -42,13 +42,8 @@ describe('ConsentUpdateScreen (E1-S13)', () => {
 
     fireEvent.press(getByText('Прийняти і продовжити'));
 
-    await waitFor(() =>
-      expect(spy).toHaveBeenCalledWith({
-        terms: true,
-        medicalDisclaimer: true,
-        marketingEmails: false,
-      }),
-    );
+    // Marketing is intentionally omitted so the backend preserves the prior opt-in.
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ terms: true, medicalDisclaimer: true }));
     await waitFor(() =>
       expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
     );

@@ -29,6 +29,7 @@ function toBullets(summary: string | null): string[] {
 export function ConsentUpdateScreen({ route, navigation }: Props): React.JSX.Element {
   const { changeSummaryUk } = route.params;
   const signOut = useAuthStore((s) => s.signOut);
+  const setAuthenticated = useAuthStore((s) => s.setAuthenticated);
 
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -40,7 +41,11 @@ export function ConsentUpdateScreen({ route, navigation }: Props): React.JSX.Ele
     setSubmitting(true);
     setError(null);
     try {
-      await recordConsent({ terms: true, medicalDisclaimer: true, marketingEmails: false });
+      // Omit marketing → the backend keeps the user's existing preference rather
+      // than revoking it (re-acceptance is about the required terms only).
+      await recordConsent({ terms: true, medicalDisclaimer: true });
+      // Only now is the session fully usable (re-acceptance passed).
+      setAuthenticated(true);
       navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
     } catch {
       setError('Не вдалося зберегти. Перевір інтернет і спробуй ще раз.');

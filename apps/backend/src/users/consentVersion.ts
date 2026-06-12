@@ -48,7 +48,13 @@ export function resolveConsentStatus(
   const currentVersion = latest?.version ?? BASELINE_CONSENT_VERSION;
   return {
     currentVersion,
-    needsReacceptance: lastAccepted !== currentVersion,
+    // Re-acceptance is required ONLY when a major legal doc has actually been
+    // published and the user's accepted version is behind it. When no major doc
+    // exists (baseline state), there is nothing to re-accept — this avoids
+    // nagging legacy/null users with an empty modal and, critically, avoids
+    // routing a not-yet-onboarded user (last_consent_version = null) into the
+    // re-accept flow, which would skip the rest of onboarding.
+    needsReacceptance: latest !== undefined && lastAccepted !== currentVersion,
     changeSummaryUk: latest?.changeSummaryUk ?? null,
     severity: latest ? 'major' : null,
   };

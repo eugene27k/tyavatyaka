@@ -31,10 +31,12 @@ export function SplashScreen({ navigation }: Props): React.JSX.Element {
       const wait = Math.max(0, SPLASH_MS - elapsed);
       setTimeout(() => {
         if (cancelled) return;
-        if (decision.route !== 'Welcome') {
-          setAuthenticated(true, decision.userId);
-        }
+        // Pass `?? undefined` so a null userId never clobbers a value already in
+        // the store (undefined = "leave unchanged" per the store contract).
         if (decision.route === 'ConsentUpdate' && decision.consent) {
+          // Hydrate identity but do NOT mark authenticated until re-acceptance
+          // passes on the ConsentUpdate screen.
+          setAuthenticated(false, decision.userId ?? undefined);
           navigation.reset({
             index: 0,
             routes: [
@@ -48,6 +50,9 @@ export function SplashScreen({ navigation }: Props): React.JSX.Element {
             ],
           });
           return;
+        }
+        if (decision.route === 'Main') {
+          setAuthenticated(true, decision.userId ?? undefined);
         }
         navigation.reset({
           index: 0,

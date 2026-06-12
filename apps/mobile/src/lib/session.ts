@@ -10,6 +10,46 @@ export interface StartDecision {
   userId: string | null;
 }
 
+const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Decode a base64url string to a latin1 byte-string (no atob/Buffer dependency). */
+function base64UrlDecode(input: string): string {
+  const b64 = input.replace(/-/g, '+').replace(/_/g, '/');
+  let bits = 0;
+  let value = 0;
+  let out = '';
+  for (const ch of b64) {
+    if (ch === '=') break;
+    const idx = B64_ALPHABET.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 6) | idx;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out += String.fromCharCode((value >> bits) & 0xff);
+    }
+  }
+  return out;
+}
+
+/**
+ * Read the `sub` claim from a JWT WITHOUT verifying it — used only to hydrate the
+ * in-memory userId when we can't refresh (offline / missing refresh token). The
+ * token itself stays the source of truth for API auth; this is display/scoping
+ * convenience. Returns null on any malformed input. (`sub` is an ASCII UUID, so
+ * the latin1 decode is sufficient.)
+ */
+export function decodeJwtSub(token: string): string | null {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const json = JSON.parse(base64UrlDecode(payload)) as { sub?: unknown };
+    return typeof json.sub === 'string' ? json.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 export type LaunchRoute = 'Main' | 'Welcome' | 'ConsentUpdate';
 
 export interface LaunchDecision {
@@ -34,7 +74,9 @@ export async function resolveStartRoute(): Promise<StartDecision> {
   if (!access) return { route: 'Welcome', userId: null };
 
   const refresh = await getRefreshToken();
-  if (!refresh) return { route: 'Main', userId: null }; // presence fallback
+  // Presence fallback: access token but no refresh token. Hydrate userId from the
+  // access token rather than nulling it.
+  if (!refresh) return { route: 'Main', userId: decodeJwtSub(access) };
 
   try {
     const tokens = await refreshSession(refresh);
@@ -46,8 +88,9 @@ export async function resolveStartRoute(): Promise<StartDecision> {
       await clearToken();
       return { route: 'Welcome', userId: null };
     }
-    // Offline / transient — keep the user in the app optimistically.
-    return { route: 'Main', userId: null };
+    // Offline / transient — keep the user in the app optimistically, with the
+    // userId recovered from the still-valid access token.
+    return { route: 'Main', userId: decodeJwtSub(access) };
   }
 }
 

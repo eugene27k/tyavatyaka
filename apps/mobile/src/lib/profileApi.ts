@@ -19,18 +19,23 @@ export function isValidDisplayName(name: string): boolean {
 
 export interface MotherProfileInput {
   displayName: string;
-  city?: string | undefined;
+  /** undefined = leave unchanged; null or '' = clear; string = set. */
+  city?: string | null | undefined;
   ageGroup?: AgeGroup | undefined;
 }
 
 /**
- * Update the mother profile (E1-S5 AC #3). Only `display_name` is required by the
- * screen; city/age are optional and omitted from the payload when empty.
+ * Update the mother profile (E1-S5 AC #3). `display_name` is required; age is
+ * omitted when unset. `city` distinguishes three intents: undefined leaves it
+ * unchanged, null/empty clears it (sent as null), a value sets it — so a future
+ * edit screen can actually clear a saved city.
  */
 export async function updateMotherProfile(input: MotherProfileInput): Promise<void> {
-  const body: Record<string, string> = { display_name: input.displayName.trim() };
-  const city = input.city?.trim();
-  if (city) body.city = city;
+  const body: Record<string, string | null> = { display_name: input.displayName.trim() };
+  if (input.city !== undefined) {
+    const city = input.city?.trim() ?? '';
+    body.city = city.length > 0 ? city : null;
+  }
   if (input.ageGroup) body.age_group = input.ageGroup;
   await apiPatchAuthed('/api/v1/users/me', body);
 }

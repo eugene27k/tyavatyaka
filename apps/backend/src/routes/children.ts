@@ -56,14 +56,23 @@ export async function childrenRoutes(app: FastifyInstance): Promise<void> {
         outOfTargetAge: children.outOfTargetAge,
       });
 
+    if (!row) {
+      // .returning() yielded nothing (e.g. the user was deleted concurrently).
+      return reply.status(404).send({
+        error: 'User not found',
+        code: 'NOT_FOUND',
+        request_id: req.id,
+      });
+    }
+
     return reply.status(201).send({
-      id: row!.id,
-      name: row!.name,
-      date_of_birth: row!.dateOfBirth,
-      gender: row!.gender,
-      is_first_child: row!.isFirstChild,
+      id: row.id,
+      name: row.name,
+      date_of_birth: row.dateOfBirth,
+      gender: row.gender,
+      is_first_child: row.isFirstChild,
       age_months: months,
-      out_of_target_age: row!.outOfTargetAge,
+      out_of_target_age: row.outOfTargetAge,
     });
   });
 

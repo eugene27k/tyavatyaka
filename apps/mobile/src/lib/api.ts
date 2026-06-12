@@ -86,7 +86,20 @@ async function requestJson<T>(
   });
 
   const text = await res.text();
-  const json = text ? (JSON.parse(text) as unknown) : {};
+  // A proxy/CDN can return a non-JSON body (e.g. plain-text "Service Unavailable"
+  // on a 5xx). Never let JSON.parse throw a raw SyntaxError — surface a structured
+  // ApiRequestError so callers' `instanceof ApiRequestError` branches still work.
+  let json: unknown = {};
+  if (text) {
+    try {
+      json = JSON.parse(text) as unknown;
+    } catch {
+      if (!res.ok) {
+        throw new ApiRequestError(res.status, { error: text.slice(0, 200), code: 'NON_JSON' });
+      }
+      throw new ApiRequestError(res.status, { error: 'Malformed response', code: 'BAD_JSON' });
+    }
+  }
 
   if (!res.ok) {
     const errBody = json as Partial<ApiError>;

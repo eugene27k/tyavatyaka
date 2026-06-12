@@ -1,10 +1,14 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { requireAuth } from '../auth/middleware';
 import { getDb } from '../db/client';
 import { legalDocuments, userConsents, userDevices, users } from '../db/schema';
-import { currentConsentVersion, resolveConsentStatus } from '../users/consentVersion';
+import {
+  currentConsentVersion,
+  resolveConsentStatus,
+  type LegalDocRow,
+} from '../users/consentVersion';
 import { validateDeviceInput } from '../users/device';
 import { validateProfileUpdate } from '../users/profile';
 
@@ -15,6 +19,22 @@ const legalCols = {
   publishedAt: legalDocuments.publishedAt,
   changeSummaryUk: legalDocuments.changeSummaryUk,
 };
+
+type Db = ReturnType<typeof getDb>;
+
+/**
+ * Fetch only the most-recently-published MAJOR legal doc (0 or 1 rows) — the sole
+ * input the consent-version logic needs. Filtering/ordering/limiting in SQL keeps
+ * the launch hot path off a full-table scan + JS sort.
+ */
+async function latestMajorDoc(db: Db): Promise<LegalDocRow[]> {
+  return db
+    .select(legalCols)
+    .from(legalDocuments)
+    .where(eq(legalDocuments.severity, 'major'))
+    .orderBy(desc(legalDocuments.publishedAt))
+    .limit(1);
+}
 
 interface ConsentBody {
   consent_terms?: unknown;
@@ -86,10 +106,16 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     '/me/consent',
     { preHandler: requireAuth },
     async (req: FastifyRequest, reply: FastifyReply) => {
+      if (typeof req.body !== 'object' || req.body === null) {
+        return reply.status(400).send({
+          error: 'Request body must be an object',
+          code: 'VALIDATION_ERROR',
+          request_id: req.id,
+        });
+      }
       const body = req.body as ConsentBody;
       const terms = body.consent_terms === true;
       const medical = body.consent_medical_disclaimer === true;
-      const marketing = body.consent_marketing_emails === true;
 
       if (!terms || !medical) {
         return reply.status(400).send({
@@ -100,24 +126,43 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       }
 
       const db = getDb();
-      const docs = await db.select(legalCols).from(legalDocuments);
-      const version = currentConsentVersion(docs);
+      const version = currentConsentVersion(await latestMajorDoc(db));
       const now = new Date();
+      const userId = req.userId!;
 
-      await db.insert(userConsents).values({
-        userId: req.userId!,
-        consentTerms: terms,
-        consentMedicalDisclaimer: medical,
-        consentMarketingEmails: marketing,
-        consentVersion: version,
-        ip: req.ip,
-        userAgent: req.headers['user-agent'] ?? null,
+      // Marketing is optional: if the client omits it (e.g. the re-acceptance
+      // screen), carry forward the user's prior preference instead of silently
+      // revoking it. Only override when the field is explicitly present.
+      let marketing: boolean;
+      if ('consent_marketing_emails' in body) {
+        marketing = body.consent_marketing_emails === true;
+      } else {
+        const [prev] = await db
+          .select({ m: userConsents.consentMarketingEmails })
+          .from(userConsents)
+          .where(eq(userConsents.userId, userId))
+          .orderBy(desc(userConsents.createdAt))
+          .limit(1);
+        marketing = prev?.m ?? false;
+      }
+
+      // Atomic: the audit row + the user's last_consent_version must both land,
+      // else a crash between them leaves an infinite re-consent loop.
+      await db.transaction(async (tx) => {
+        await tx.insert(userConsents).values({
+          userId,
+          consentTerms: terms,
+          consentMedicalDisclaimer: medical,
+          consentMarketingEmails: marketing,
+          consentVersion: version,
+          ip: req.ip,
+          userAgent: req.headers['user-agent'] ?? null,
+        });
+        await tx
+          .update(users)
+          .set({ lastConsentVersion: version, updatedAt: now })
+          .where(eq(users.id, userId));
       });
-      // Track the accepted version so the launch check (E1-S13) knows it's current.
-      await db
-        .update(users)
-        .set({ lastConsentVersion: version, updatedAt: now })
-        .where(eq(users.id, req.userId!));
 
       return reply.status(201).send({ status: 'recorded', consent_version: version });
     },
@@ -134,8 +179,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
         .status(404)
         .send({ error: 'User not found', code: 'NOT_FOUND', request_id: req.id });
     }
-    const docs = await db.select(legalCols).from(legalDocuments);
-    const status = resolveConsentStatus(user.last, docs);
+    const status = resolveConsentStatus(user.last, await latestMajorDoc(db));
     return reply.status(200).send({
       current_version: status.currentVersion,
       needs_reacceptance: status.needsReacceptance,
@@ -159,24 +203,29 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
 
       const db = getDb();
       const now = new Date();
-      // Upsert by token: a token re-seen after reinstall re-points to this user.
-      await db
-        .insert(userDevices)
-        .values({
-          userId: req.userId!,
-          pushToken: result.value.pushToken,
-          platform: result.value.platform,
-        })
-        .onConflictDoUpdate({
-          target: userDevices.pushToken,
-          set: { userId: req.userId!, platform: result.value.platform, updatedAt: now },
-        });
+      const userId = req.userId!;
 
-      // Registering a token means the user opted into push.
-      await db
-        .update(users)
-        .set({ notificationsEnabled: true, updatedAt: now })
-        .where(eq(users.id, req.userId!));
+      // Atomic: the token row + the notifications_enabled flag must both land,
+      // else the token is stored but the flag stays false → push silently dropped.
+      await db.transaction(async (tx) => {
+        // Upsert by token: a token re-seen after reinstall re-points to this user.
+        await tx
+          .insert(userDevices)
+          .values({
+            userId,
+            pushToken: result.value.pushToken,
+            platform: result.value.platform,
+          })
+          .onConflictDoUpdate({
+            target: userDevices.pushToken,
+            set: { userId, platform: result.value.platform, updatedAt: now },
+          });
+        // Registering a token means the user opted into push.
+        await tx
+          .update(users)
+          .set({ notificationsEnabled: true, updatedAt: now })
+          .where(eq(users.id, userId));
+      });
 
       return reply.status(201).send({ status: 'registered', notifications_enabled: true });
     },

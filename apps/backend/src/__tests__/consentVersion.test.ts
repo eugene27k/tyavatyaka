@@ -57,4 +57,15 @@ describe('resolveConsentStatus (E1-S13)', () => {
     expect(resolveConsentStatus(BASELINE_CONSENT_VERSION, []).needsReacceptance).toBe(false);
     expect(resolveConsentStatus(BASELINE_CONSENT_VERSION, []).severity).toBeNull();
   });
+
+  it('does NOT require re-acceptance for a null version when no major doc exists', () => {
+    // Legacy / not-yet-onboarded user (last_consent_version = null) + empty table.
+    // Must be false, else they get a blank modal and/or skip onboarding.
+    expect(resolveConsentStatus(null, []).needsReacceptance).toBe(false);
+  });
+
+  it('DOES require re-acceptance for a null version once a major doc is published', () => {
+    const docs = [doc('2.0', 'major', '2026-06-01', 'Оновили дані')];
+    expect(resolveConsentStatus(null, docs).needsReacceptance).toBe(true);
+  });
 });

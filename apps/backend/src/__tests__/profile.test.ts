@@ -18,6 +18,11 @@ describe('validateProfileUpdate (E1-S5)', () => {
     expect(r).toEqual({ ok: true, value: { displayName: 'Оля' } });
   });
 
+  it('treats an explicit null city as a clear', () => {
+    const r = validateProfileUpdate({ city: null });
+    expect(r).toEqual({ ok: true, value: { city: null } });
+  });
+
   it('rejects a name shorter than 2 code points', () => {
     const r = validateProfileUpdate({ display_name: 'A' });
     expect(r.ok).toBe(false);
