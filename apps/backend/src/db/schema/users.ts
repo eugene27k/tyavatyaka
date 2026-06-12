@@ -1,12 +1,13 @@
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /**
  * users — E1-S3 adds `email` (passwordless OTP identity). E1-S5 adds the basic
  * mother profile: `display_name` (AI address name), `city` (free text, future
- * regional features), `age_group` (analytics segmentation enum). consent lives
- * in its own table (E1-S4). `deleted_at` is the soft-delete marker (GDPR Art. 17
- * grace period). `email` is nullable + unique: created on first verified OTP;
- * case-normalized to lowercase by the auth service.
+ * regional features), `age_group` (analytics segmentation enum). `notifications_
+ * enabled` (E1-S8) gates daily check-in push (E5). consent lives in its own table
+ * (E1-S4); device push tokens in `user_devices` (E1-S8). `deleted_at` is the
+ * soft-delete marker (GDPR Art. 17 grace period). `email` is nullable + unique:
+ * created on first verified OTP; case-normalized to lowercase by the auth service.
  */
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -14,6 +15,7 @@ export const users = pgTable('users', {
   displayName: text('display_name'),
   city: text('city'),
   ageGroup: text('age_group'),
+  notificationsEnabled: boolean('notifications_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),

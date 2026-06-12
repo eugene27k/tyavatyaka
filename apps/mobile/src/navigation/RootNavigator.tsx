@@ -7,6 +7,7 @@ import { EmailScreen } from '@/screens/EmailScreen';
 import { MainScreen } from '@/screens/MainScreen';
 import { MotherProfileScreen } from '@/screens/MotherProfileScreen';
 import { OtpScreen } from '@/screens/OtpScreen';
+import { PushPermissionScreen } from '@/screens/PushPermissionScreen';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
 
@@ -15,11 +16,11 @@ import { WelcomeScreen } from '@/screens/WelcomeScreen';
  *
  * Splash (initial) → token routing → Welcome or Main. Welcome → Email (E1-S3)
  * → Otp(email) → Consent (E1-S4) → MotherProfile (E1-S5) → ChildProfile (E1-S6)
- * → Concerns(childId) (E1-S7) → Main. No language picker — E1-S2 deferred
- * (DEC-PRD-020). Push permission (E1-S8) will slot in after Concerns. Tab
- * navigator lands in E2/E5.
+ * → Concerns(childId) (E1-S7) → PushPermission (E1-S8) → Main. No language
+ * picker — E1-S2 deferred (DEC-PRD-020). Temperament quiz (E1-S9) + aha welcome
+ * (E1-S10) will slot in after PushPermission. Tab navigator lands in E2/E5.
  *
- * @see _bmad-output/planning-artifacts/epics/.../epics.md → E1-S1, E1-S3–S7
+ * @see _bmad-output/planning-artifacts/epics/.../epics.md → E1-S1, E1-S3–S8
  */
 export type RootStackParamList = {
   Splash: undefined;
@@ -30,6 +31,7 @@ export type RootStackParamList = {
   MotherProfile: undefined;
   ChildProfile: undefined;
   Concerns: { childId: string };
+  PushPermission: undefined;
   Main: undefined;
 };
 
@@ -46,6 +48,7 @@ export function RootNavigator(): React.JSX.Element {
       <Stack.Screen name="MotherProfile" component={MotherProfileScreen} />
       <Stack.Screen name="ChildProfile" component={ChildProfileScreen} />
       <Stack.Screen name="Concerns" component={ConcernsScreen} />
+      <Stack.Screen name="PushPermission" component={PushPermissionScreen} />
       <Stack.Screen name="Main" component={MainScreen} />
     </Stack.Navigator>
   );

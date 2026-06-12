@@ -33,7 +33,7 @@ describe('ConcernsScreen (E1-S7)', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('saves selected concerns in canonical order and resets to Main', async () => {
+  it('saves selected concerns in canonical order and advances to PushPermission', async () => {
     const spy = jest.spyOn(childrenApi, 'updateConcerns').mockResolvedValue(undefined);
     const { getByText, getByLabelText, navigation } = renderScreen('abc');
 
@@ -43,9 +43,7 @@ describe('ConcernsScreen (E1-S7)', () => {
     fireEvent.press(getByText('Готово'));
 
     await waitFor(() => expect(spy).toHaveBeenCalledWith('abc', ['sleep', 'development']));
-    await waitFor(() =>
-      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
-    );
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('PushPermission'));
   });
 
   it('toggles a chip off when tapped twice', async () => {
