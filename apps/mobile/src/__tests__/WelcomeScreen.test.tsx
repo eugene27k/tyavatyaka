@@ -38,12 +38,12 @@ describe('WelcomeScreen', () => {
   it('«Почати» navigates to the signup (OTP) flow', () => {
     const { getByText, navigation } = renderWelcome();
     fireEvent.press(getByText('Почати'));
-    expect(navigation.navigate).toHaveBeenCalledWith('OTP');
+    expect(navigation.navigate).toHaveBeenCalledWith('Email');
   });
 
   it('«Увійти» link navigates to the login (OTP) flow', () => {
     const { getByText, navigation } = renderWelcome();
     fireEvent.press(getByText('Вже маю акаунт → Увійти'));
-    expect(navigation.navigate).toHaveBeenCalledWith('OTP');
+    expect(navigation.navigate).toHaveBeenCalledWith('Email');
   });
 });

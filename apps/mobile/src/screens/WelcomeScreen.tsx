@@ -38,11 +38,11 @@ export function WelcomeScreen({ navigation }: Props): React.JSX.Element {
       </View>
 
       <View style={styles.footer}>
-        <Button label="Почати" onPress={() => navigation.navigate('OTP')} />
+        <Button label="Почати" onPress={() => navigation.navigate('Email')} />
         <Button
           label="Вже маю акаунт → Увійти"
           variant="link"
-          onPress={() => navigation.navigate('OTP')}
+          onPress={() => navigation.navigate('Email')}
         />
         <Disclaimer style={styles.disclaimer} />
       </View>

@@ -1,14 +1,36 @@
-# Story 1.3: Email + OTP signup — BACKEND
+# Story 1.3: Email + OTP signup (backend + mobile)
 
 Status: review
 
-<!-- v1.0 2026-06-10 | Epic E1 | Sprint S1 | BACKEND HALF of E1-S3. Mobile screens follow. -->
+<!-- v1.1 2026-06-12 | Epic E1 | Sprint S1 | Backend + mobile both done. -->
 
 ## Scope note
 
-E1-S3 spans backend + mobile. **This story file covers the BACKEND auth API**
-(the security-critical, account-independent half). The mobile email/OTP screens
-are a follow-up. Split for reviewability — auth deserves its own focused unit.
+E1-S3 spans backend + mobile, built + committed in two halves for
+reviewability. **Backend** (auth API) = commit `a5e48fe`. **Mobile** (email +
+OTP screens, token storage, auth store) = this update.
+
+## Mobile half — DONE (2026-06-12, verified: typecheck/lint/18 tests/format green)
+
+- [x] **`lib/api.ts`** — typed `apiPost` with `ApiRequestError` carrying the backend's stable `code`; base URL from Expo `extra.apiBaseUrl` (dev fallback localhost).
+- [x] **`lib/authApi.ts`** — `requestOtp`, `verifyOtp` (snake→camel), client `isValidEmail` (mirrors server regex, AC #2).
+- [x] **`lib/secureStorage.ts`** — extended to access + refresh tokens (`setTokens`/`getRefreshToken`/`clearToken`) in Keychain/EncryptedSharedPreferences (AC #11).
+- [x] **`stores/useAuthStore.ts`** — `signIn(tokens)` persists + flips state; `signOut` clears; `userId` tracked.
+- [x] **`screens/EmailScreen.tsx`** (AC #1/#2/#3) — email field, client validation, «Надіслати код», error states, → Otp(email).
+- [x] **`screens/OtpScreen.tsx`** (AC #5/#6/#7/#8/#9) — 6-digit field, auto-verify on 6th digit, backend-code→UA-copy mapping (invalid/expired/locked), «Надіслати повторно» 60s cooldown, success → signIn → reset to Main.
+- [x] **`RootNavigator`** — Welcome → Email → Otp(email) → Main; old `OTPScreen` placeholder removed.
+- [x] **Tests** (+5, 18 total): authApi email validation, EmailScreen (validation gate, requestOtp→navigate, error path).
+
+### Mobile deferred / notes
+- **AC #5 "6 separate boxes"** → shipped a single 6-digit field (same UX, accessible). Per-box visual polish flagged, not blocking.
+- **Offline edge case (AC)** — error copy shown on request/verify failure; cached-email retry implicit (email is the route param). Full offline UX is a later polish.
+- **Device run** — not executed (no emulator), same deferral as E0-S1/E1-S1. The flow is unit-tested with mocked API; end-to-end against the live backend needs Docker + a device/emulator.
+- **AC #4 "email українською"** copy lands with the real email provider (backend dev seam logs the code today).
+
+## Backend half — DONE (commit a5e48fe, see below)
+
+E1-S3 spans backend + mobile. **The BACKEND auth API**
+(the security-critical, account-independent half).
 
 ## Story
 
