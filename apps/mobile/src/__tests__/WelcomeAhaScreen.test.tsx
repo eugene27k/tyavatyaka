@@ -36,4 +36,9 @@ describe('WelcomeAhaScreen (E1-S10 static stub)', () => {
     fireEvent.press(getByText('Розкажу про сон'));
     expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] });
   });
+
+  it('shows the medical disclaimer (E1-S14 — first AI surface)', () => {
+    const { getByText } = renderScreen();
+    expect(getByText(/У надзвичайній ситуації телефонуй 116-123/)).toBeTruthy();
+  });
 });

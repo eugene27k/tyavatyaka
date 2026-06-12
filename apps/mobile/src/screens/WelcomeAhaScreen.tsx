@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { Disclaimer } from '@/components/Disclaimer';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import {
   WELCOME_MESSAGE_STATIC,
@@ -46,6 +47,8 @@ export function WelcomeAhaScreen({ navigation }: Props): React.JSX.Element {
             <Text style={styles.chipText}>{reply.label}</Text>
           </Pressable>
         ))}
+        {/* First AI-interaction surface → full disclaimer incl. the crisis line (E1-S14). */}
+        <Disclaimer variant="full" style={styles.disclaimer} />
       </View>
     </ScreenContainer>
   );
@@ -75,4 +78,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chipText: { ...typography.body, color: colors.primary },
+  disclaimer: { marginTop: spacing.sm },
 });

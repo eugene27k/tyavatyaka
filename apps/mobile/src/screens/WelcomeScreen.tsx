@@ -52,7 +52,9 @@ export function WelcomeScreen({ route, navigation }: Props): React.JSX.Element {
           variant="link"
           onPress={() => navigation.navigate('Email')}
         />
-        <Disclaimer style={styles.disclaimer} />
+        {/* Full disclaimer here is the single notice that covers the whole onboarding
+            funnel (E1-S14 audit) — incl. the crisis line. */}
+        <Disclaimer variant="full" style={styles.disclaimer} />
       </View>
     </ScreenContainer>
   );
