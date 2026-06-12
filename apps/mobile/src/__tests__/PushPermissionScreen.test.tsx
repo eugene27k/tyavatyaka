@@ -20,13 +20,13 @@ const metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function renderScreen() {
+function renderScreen(childId = 'child-1') {
   const navigation = { reset: jest.fn(), navigate: jest.fn() };
   const utils = render(
     <SafeAreaProvider initialMetrics={metrics}>
       <PushPermissionScreen
         navigation={navigation as never}
-        route={{ key: 'p', name: 'PushPermission' } as never}
+        route={{ key: 'p', name: 'PushPermission', params: { childId } } as never}
       />
     </SafeAreaProvider>,
   );
@@ -36,7 +36,7 @@ function renderScreen() {
 describe('PushPermissionScreen (E1-S8)', () => {
   afterEach(() => jest.clearAllMocks());
 
-  it('registers the token and resets to Main when permission is granted', async () => {
+  it('registers the token and advances to the quiz when permission is granted', async () => {
     mockRequest.mockResolvedValue({
       granted: true,
       platform: 'ios',
@@ -44,24 +44,24 @@ describe('PushPermissionScreen (E1-S8)', () => {
       canAskAgain: true,
     });
     mockRegister.mockResolvedValue(undefined);
-    const { getByText, navigation } = renderScreen();
+    const { getByText, navigation } = renderScreen('abc');
 
     fireEvent.press(getByText('Дозволити нагадування'));
 
     await waitFor(() => expect(mockRegister).toHaveBeenCalledWith('tok-123', 'ios'));
     await waitFor(() =>
-      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
+      expect(navigation.navigate).toHaveBeenCalledWith('TemperamentQuiz', { childId: 'abc' }),
     );
   });
 
-  it('continues to Main without registering when permission is denied (can ask again)', async () => {
+  it('continues to the quiz without registering when permission is denied (can ask again)', async () => {
     mockRequest.mockResolvedValue({ granted: false, platform: 'android', canAskAgain: true });
-    const { getByText, navigation } = renderScreen();
+    const { getByText, navigation } = renderScreen('abc');
 
     fireEvent.press(getByText('Дозволити нагадування'));
 
     await waitFor(() =>
-      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
+      expect(navigation.navigate).toHaveBeenCalledWith('TemperamentQuiz', { childId: 'abc' }),
     );
     expect(mockRegister).not.toHaveBeenCalled();
   });
@@ -74,15 +74,15 @@ describe('PushPermissionScreen (E1-S8)', () => {
 
     expect(await findByText(/Налаштуваннях/)).toBeTruthy();
     expect(getByText('Відкрити Налаштування')).toBeTruthy();
-    expect(navigation.reset).not.toHaveBeenCalled();
+    expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
-  it('«Поки що ні» skips straight to Main without touching push', () => {
-    const { getByText, navigation } = renderScreen();
+  it('«Поки що ні» skips straight to the quiz without touching push', () => {
+    const { getByText, navigation } = renderScreen('abc');
 
     fireEvent.press(getByText('Поки що ні'));
 
-    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] });
+    expect(navigation.navigate).toHaveBeenCalledWith('TemperamentQuiz', { childId: 'abc' });
     expect(mockRequest).not.toHaveBeenCalled();
   });
 });

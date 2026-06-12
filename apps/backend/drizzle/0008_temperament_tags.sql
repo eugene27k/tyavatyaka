@@ -1,0 +1,1 @@
+ALTER TABLE "children" ADD COLUMN "temperament_tags" text[];

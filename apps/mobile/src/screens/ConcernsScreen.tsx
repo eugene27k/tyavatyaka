@@ -39,8 +39,9 @@ export function ConcernsScreen({ route, navigation }: Props): React.JSX.Element 
       // Preserve the canonical option order in the payload.
       const ordered = CONCERN_OPTIONS.map((o) => o.value).filter((v) => selected.has(v));
       await updateConcerns(childId, ordered);
-      // Concerns saved → push-permission prompt (E1-S8).
-      navigation.navigate('PushPermission');
+      // Concerns saved → push-permission prompt (E1-S8), carrying the child id
+      // so the temperament quiz (E1-S9) can attach its result.
+      navigation.navigate('PushPermission', { childId });
     } catch {
       setError('Не вдалося зберегти. Перевір інтернет і спробуй ще раз.');
     } finally {

@@ -17,12 +17,14 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PushPermission'>;
  * «Поки що ні» skips. Either path continues to the app — push is optional (AC #4).
  * If iOS has permanently denied, we point the user to Settings. UA-only copy.
  */
-export function PushPermissionScreen({ navigation }: Props): React.JSX.Element {
+export function PushPermissionScreen({ route, navigation }: Props): React.JSX.Element {
+  const { childId } = route.params;
   const [loading, setLoading] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
   const goNext = (): void => {
-    navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+    // → temperament quiz (E1-S9), scoped to the just-created child.
+    navigation.navigate('TemperamentQuiz', { childId });
   };
 
   const onAllow = async (): Promise<void> => {

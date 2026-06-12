@@ -8,8 +8,8 @@ import { users } from './users';
  * stored, it's computed on read. `gender` is a text enum ('girl' | 'boy' |
  * 'unspecified'). `out_of_target_age` records that the user proceeded past the
  * 4–28-month support window (AC #2). `initial_concerns` is a set of standardized
- * enum tags (E1-S7). Later stories add temperament_tags (E1-S9). Many children
- * per user is supported by schema (one active profile in MVP UI).
+ * enum tags (E1-S7); `temperament_tags` is the NYLS-derived quiz result (E1-S9 /
+ * E9). Many children per user is supported by schema (one active profile in MVP UI).
  */
 export const children = pgTable('children', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -22,6 +22,7 @@ export const children = pgTable('children', {
   isFirstChild: boolean('is_first_child').notNull(),
   outOfTargetAge: boolean('out_of_target_age').notNull().default(false),
   initialConcerns: text('initial_concerns').array(),
+  temperamentTags: text('temperament_tags').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),

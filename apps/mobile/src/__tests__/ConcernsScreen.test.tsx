@@ -43,7 +43,9 @@ describe('ConcernsScreen (E1-S7)', () => {
     fireEvent.press(getByText('Готово'));
 
     await waitFor(() => expect(spy).toHaveBeenCalledWith('abc', ['sleep', 'development']));
-    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('PushPermission'));
+    await waitFor(() =>
+      expect(navigation.navigate).toHaveBeenCalledWith('PushPermission', { childId: 'abc' }),
+    );
   });
 
   it('toggles a chip off when tapped twice', async () => {
