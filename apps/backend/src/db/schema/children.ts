@@ -1,16 +1,26 @@
-import { pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { users } from './users';
 
 /**
- * children — minimal (E0-S3). E1-S6 adds name, date_of_birth, gender,
- * is_first_child, temperament_tags, initial_concerns.
+ * children — E1-S6 adds the core child profile. `date_of_birth` is a calendar
+ * DATE (no time/zone — a birthday is a day, not an instant); `age_months` is NOT
+ * stored, it's computed on read. `gender` is a text enum ('girl' | 'boy' |
+ * 'unspecified'). `out_of_target_age` records that the user proceeded past the
+ * 4–28-month support window (AC #2). Later stories add temperament_tags +
+ * initial_concerns (E1-S7/S9). Many children per user is supported by schema
+ * (one active profile in MVP UI).
  */
 export const children = pgTable('children', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  dateOfBirth: date('date_of_birth', { mode: 'string' }).notNull(),
+  gender: text('gender').notNull(),
+  isFirstChild: boolean('is_first_child').notNull(),
+  outOfTargetAge: boolean('out_of_target_age').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),

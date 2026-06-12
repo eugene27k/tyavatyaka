@@ -37,7 +37,7 @@ describe('MotherProfileScreen (E1-S5)', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('submits name only (city/age skipped) and resets to Main', async () => {
+  it('submits name only (city/age skipped) and advances to ChildProfile', async () => {
     const spy = jest.spyOn(profileApi, 'updateMotherProfile').mockResolvedValue(undefined);
     const { getByText, getByLabelText, navigation } = renderScreen();
 
@@ -51,9 +51,7 @@ describe('MotherProfileScreen (E1-S5)', () => {
         ageGroup: undefined,
       }),
     );
-    await waitFor(() =>
-      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
-    );
+    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('ChildProfile'));
   });
 
   it('includes a selected age group and a chosen city in the payload', async () => {
@@ -68,7 +66,7 @@ describe('MotherProfileScreen (E1-S5)', () => {
     await waitFor(() =>
       expect(spy).toHaveBeenCalledWith({ displayName: 'Оля', city: 'Київ', ageGroup: '30-34' }),
     );
-    expect(navigation.reset).toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalled();
   });
 
   it('surfaces an error and stays put when the API call fails', async () => {

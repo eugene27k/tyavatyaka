@@ -64,7 +64,8 @@ export function MotherProfileScreen({ navigation }: Props): React.JSX.Element {
         city: city.trim() || undefined,
         ageGroup: ageGroup ?? undefined,
       });
-      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+      // Mother profile saved → child profile (E1-S6).
+      navigation.navigate('ChildProfile');
     } catch {
       setError('Не вдалося зберегти. Перевір інтернет і спробуй ще раз.');
     } finally {
