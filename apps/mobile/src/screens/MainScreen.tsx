@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { Disclaimer } from '@/components/Disclaimer';
+import { SosButton } from '@/components/SosButton';
 import { WELCOME_MESSAGE_STATIC } from '@/data/welcomeMessageStatic';
 import { sendMessage, type ChatMessage } from '@/lib/chatApi';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -88,6 +89,12 @@ export function MainScreen({ route }: Props): React.JSX.Element {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <View style={styles.header}>
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            Тяватяка
+          </Text>
+          <SosButton />
+        </View>
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
@@ -146,6 +153,16 @@ export function MainScreen({ route }: Props): React.JSX.Element {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: { ...typography.heading, color: colors.primary },
   list: { padding: spacing.md, gap: spacing.sm },
   aiBubble: {
     alignSelf: 'flex-start',
