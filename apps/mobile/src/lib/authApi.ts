@@ -40,6 +40,23 @@ export async function verifyOtp(email: string, code: string): Promise<AuthTokens
   };
 }
 
+/**
+ * Exchange a refresh token for a rotated token pair (E1-S12 silent refresh).
+ * Throws `ApiRequestError` (status 401, code `REFRESH_INVALID`) when the refresh
+ * token is expired/revoked — callers use that to distinguish "signed out" from a
+ * transient network error.
+ */
+export async function refreshSession(refreshToken: string): Promise<AuthTokens> {
+  const res = await apiPost<TokenResponse>('/api/v1/auth/refresh', {
+    refresh_token: refreshToken,
+  });
+  return {
+    accessToken: res.access_token,
+    refreshToken: res.refresh_token,
+    userId: res.user_id,
+  };
+}
+
 export interface ConsentInput {
   terms: boolean;
   medicalDisclaimer: boolean;

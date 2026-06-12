@@ -16,8 +16,8 @@ export interface AuthState {
   signIn: (tokens: AuthTokens) => Promise<void>;
   /** Clear tokens + mark unauthenticated. */
   signOut: () => Promise<void>;
-  /** Low-level setter (used by SplashScreen presence-routing). */
-  setAuthenticated: (value: boolean) => void;
+  /** Low-level setter (used by Splash on returning-user routing). Optionally hydrates userId. */
+  setAuthenticated: (value: boolean, userId?: string | null) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -31,5 +31,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     await clearToken();
     set({ isAuthenticated: false, userId: null });
   },
-  setAuthenticated: (value) => set({ isAuthenticated: value }),
+  setAuthenticated: (value, userId) =>
+    set(userId === undefined ? { isAuthenticated: value } : { isAuthenticated: value, userId }),
 }));
