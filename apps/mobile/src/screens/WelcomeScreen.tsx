@@ -1,56 +1,79 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import { Button } from '@/components/Button';
+import { Disclaimer } from '@/components/Disclaimer';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { colors, radius, spacing, typography } from '@/theme';
+import type { RootStackParamList } from '@/navigation/RootNavigator';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
 
 /**
- * E0-S1 hello-world placeholder. UA-only hardcoded strings — no `t()` indirection
- * per DEC-PRD-019 (architecture §6.7).
+ * Welcome screen (AC #2/#3). Value proposition + CTA before any data is asked.
+ * UA-only hardcoded copy (DEC-PRD-019). «Почати» → signup (E1-S3; OTP route for
+ * now); «Увійти» → login (same OTP route until E1-S3 splits the flows).
  *
- * Real welcome flow lands in E1-S1 (splash + first launch) and E1-S10 (aha welcome).
+ * Illustration is a styled placeholder — a real SVG (mom + child) is a design
+ * task (DESIGN TODO); not blocking.
  */
-export function WelcomeScreen(): React.JSX.Element {
+export function WelcomeScreen({ navigation }: Props): React.JSX.Element {
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <Text style={styles.title} accessibilityRole="header" accessibilityLabel="Тяватяка">
-          Тяватяка
+    <ScreenContainer>
+      <View style={styles.body}>
+        <View
+          style={styles.illustration}
+          accessibilityRole="image"
+          accessibilityLabel="Ілюстрація: мама з дитиною на руках"
+        >
+          <Text style={styles.illustrationEmoji}>🤱</Text>
+        </View>
+
+        <Text style={styles.title} accessibilityRole="header">
+          Тяватяка — твоя 24/7 підтримка у материнстві
         </Text>
-        <Text style={styles.subtitle} accessibilityLabel="Foundation у роботі">
-          Foundation у роботі — інші story додадуть UI
+        <Text style={styles.subtitle}>
+          AI-помічниця для мам із дитиною 6–24 місяців. Українською. Конфіденційно.
         </Text>
-        <Text style={styles.disclaimer}>Тяватяка не замінює лікаря або психотерапевта</Text>
       </View>
-    </SafeAreaView>
+
+      <View style={styles.footer}>
+        <Button label="Почати" onPress={() => navigation.navigate('OTP')} />
+        <Button
+          label="Вже маю акаунт → Увійти"
+          variant="link"
+          onPress={() => navigation.navigate('OTP')}
+        />
+        <Disclaimer style={styles.disclaimer} />
+      </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  container: {
-    flex: 1,
+  body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  illustration: {
+    width: 160,
+    height: 160,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    marginBottom: spacing.xl,
   },
+  illustrationEmoji: { fontSize: 72 },
   title: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 12,
+    ...typography.title,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
   },
   subtitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#334155',
+    ...typography.body,
+    color: colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 24,
+    paddingHorizontal: spacing.sm,
   },
-  disclaimer: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: '#64748B',
-    textAlign: 'center',
-  },
+  footer: { gap: spacing.sm },
+  disclaimer: { marginTop: spacing.sm },
 });

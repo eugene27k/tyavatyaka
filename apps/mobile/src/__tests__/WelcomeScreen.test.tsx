@@ -1,20 +1,49 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
 
+// Minimal SafeAreaProvider metrics so SafeAreaView renders synchronously in tests.
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+function renderWelcome() {
+  const navigation = { navigate: jest.fn() };
+  const utils = render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      {/* route prop is unused by the screen; cast keeps the test focused */}
+      <WelcomeScreen
+        navigation={navigation as never}
+        route={{ key: 'w', name: 'Welcome' } as never}
+      />
+    </SafeAreaProvider>,
+  );
+  return { ...utils, navigation };
+}
+
 describe('WelcomeScreen', () => {
-  it('renders the literal Тяватяка title (hardcoded UA, no i18n indirection)', () => {
-    const { getByText } = render(<WelcomeScreen />);
-    expect(getByText('Тяватяка')).toBeTruthy();
+  it('renders the value-proposition title (hardcoded UA)', () => {
+    const { getByText } = renderWelcome();
+    expect(getByText(/твоя 24\/7 підтримка у материнстві/)).toBeTruthy();
   });
 
-  it('renders the foundation-in-progress subtitle', () => {
-    const { getByText } = render(<WelcomeScreen />);
-    expect(getByText(/Foundation у роботі/)).toBeTruthy();
-  });
-
-  it('renders the medical disclaimer (REG-17 baseline)', () => {
-    const { getByText } = render(<WelcomeScreen />);
+  it('renders the subtitle and the medical disclaimer (REG-17)', () => {
+    const { getByText } = renderWelcome();
+    expect(getByText(/AI-помічниця для мам із дитиною 6–24 місяців/)).toBeTruthy();
     expect(getByText(/не замінює лікаря або психотерапевта/)).toBeTruthy();
+  });
+
+  it('«Почати» navigates to the signup (OTP) flow', () => {
+    const { getByText, navigation } = renderWelcome();
+    fireEvent.press(getByText('Почати'));
+    expect(navigation.navigate).toHaveBeenCalledWith('OTP');
+  });
+
+  it('«Увійти» link navigates to the login (OTP) flow', () => {
+    const { getByText, navigation } = renderWelcome();
+    fireEvent.press(getByText('Вже маю акаунт → Увійти'));
+    expect(navigation.navigate).toHaveBeenCalledWith('OTP');
   });
 });

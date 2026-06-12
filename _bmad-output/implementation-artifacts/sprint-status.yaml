@@ -69,8 +69,8 @@ development_status:
   epic-0-retrospective: optional
 
   # ─── EPIC E1 — Onboarding та профіль дитини (Sprint S1) ───
-  epic-1: backlog                                 # EPIC E1 — Onboarding та профіль дитини (~63 SP after +E1-S13/S14)
-  1-1-splash-and-first-launch: backlog            # E1-S1 — Splash-екран і перший запуск | P0 | 2 SP
+  epic-1: in-progress                             # EPIC E1 — Onboarding та профіль дитини (~63 SP) | started 2026-06-10
+  1-1-splash-and-first-launch: review             # E1-S1 — Splash + first launch (+ design-system foundation) | P0 | 2 SP | dev complete 2026-06-10 (Opus 4.8). Theme tokens + Button/ScreenContainer/Disclaimer + Splash(token-routing) + Welcome rebuilt; 13 mobile tests, gates green. Device run deferred (no emulator).
   1-2-language-selection: backlog                 # E1-S2 — Вибір мови інтерфейсу | DEFERRED Phase 3 per DEC-PRD-020 (skip in MVP automation — UA-only)
   1-3-email-otp-signup: backlog                   # E1-S3 — Реєстрація через email + OTP | P0 | 5 SP
   1-4-consent-screen: backlog                     # E1-S4 — Згода з умовами та політикою конфіденційності | P0 | 3 SP
