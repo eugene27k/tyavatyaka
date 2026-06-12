@@ -5,6 +5,7 @@ import { requireAuth } from '../auth/middleware';
 import { CONSENT_VERSION } from '../config/constants';
 import { getDb } from '../db/client';
 import { userConsents, users } from '../db/schema';
+import { validateProfileUpdate } from '../users/profile';
 
 interface ConsentBody {
   consent_terms?: unknown;
@@ -13,8 +14,10 @@ interface ConsentBody {
 }
 
 /**
- * Authenticated user routes under /api/v1/users (E1-S4).
+ * Authenticated user routes under /api/v1/users (E1-S4, E1-S5).
  *
+ * - PATCH /me        — partial mother-profile update (E1-S5 AC #3):
+ *   display_name / city / age_group. Validated by `validateProfileUpdate`.
  * - POST /me/consent — records a GDPR consent row (E1-S4 AC #4). Both required
  *   consents must be true; marketing is optional. Stored as a versioned audit
  *   row (history kept) with IP + user-agent.
@@ -24,6 +27,48 @@ interface ConsentBody {
  * All routes require a valid access token (requireAuth → req.userId).
  */
 export async function userRoutes(app: FastifyInstance): Promise<void> {
+  app.patch(
+    '/me',
+    { preHandler: requireAuth },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const result = validateProfileUpdate(req.body);
+      if (!result.ok) {
+        return reply.status(400).send({
+          error: result.error,
+          code: 'VALIDATION_ERROR',
+          request_id: req.id,
+        });
+      }
+
+      const db = getDb();
+      const [row] = await db
+        .update(users)
+        .set({ ...result.value, updatedAt: new Date() })
+        .where(eq(users.id, req.userId!))
+        .returning({
+          id: users.id,
+          displayName: users.displayName,
+          city: users.city,
+          ageGroup: users.ageGroup,
+        });
+
+      if (!row) {
+        return reply.status(404).send({
+          error: 'User not found',
+          code: 'NOT_FOUND',
+          request_id: req.id,
+        });
+      }
+
+      return reply.status(200).send({
+        id: row.id,
+        display_name: row.displayName,
+        city: row.city,
+        age_group: row.ageGroup,
+      });
+    },
+  );
+
   app.post(
     '/me/consent',
     { preHandler: requireAuth },

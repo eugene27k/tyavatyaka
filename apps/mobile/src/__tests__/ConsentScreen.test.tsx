@@ -41,7 +41,7 @@ describe('ConsentScreen', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('records consent and resets to Main once both required boxes are checked', async () => {
+  it('records consent and resets to MotherProfile once both required boxes are checked', async () => {
     const spy = jest.spyOn(authApi, 'recordConsent').mockResolvedValue(undefined);
     const { getByText, navigation } = renderConsent();
 
@@ -57,7 +57,10 @@ describe('ConsentScreen', () => {
       }),
     );
     await waitFor(() =>
-      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
+      expect(navigation.reset).toHaveBeenCalledWith({
+        index: 0,
+        routes: [{ name: 'MotherProfile' }],
+      }),
     );
   });
 

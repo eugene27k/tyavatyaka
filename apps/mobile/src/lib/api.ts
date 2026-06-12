@@ -39,7 +39,7 @@ export class ApiRequestError extends Error {
  * `code`) on non-2xx so callers can branch on `err.code` / `err.status`.
  */
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  return postJson<T>(path, body, {});
+  return requestJson<T>('POST', path, body, {});
 }
 
 /**
@@ -48,20 +48,30 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
  * stored (caller must be signed in).
  */
 export async function apiPostAuthed<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>('POST', path, body, await authHeader());
+}
+
+/** PATCH JSON with the stored access token (E1-S5 profile update). */
+export async function apiPatchAuthed<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>('PATCH', path, body, await authHeader());
+}
+
+async function authHeader(): Promise<Record<string, string>> {
   const token = await getToken();
   if (!token) {
     throw new ApiRequestError(401, { error: 'Not signed in', code: 'NO_TOKEN' });
   }
-  return postJson<T>(path, body, { Authorization: `Bearer ${token}` });
+  return { Authorization: `Bearer ${token}` };
 }
 
-async function postJson<T>(
+async function requestJson<T>(
+  method: 'POST' | 'PATCH',
   path: string,
   body: unknown,
   extraHeaders: Record<string, string>,
 ): Promise<T> {
   const res = await fetch(`${baseUrl()}${path}`, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json', ...extraHeaders },
     body: JSON.stringify(body),
   });

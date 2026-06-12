@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ConsentScreen } from '@/screens/ConsentScreen';
 import { EmailScreen } from '@/screens/EmailScreen';
 import { MainScreen } from '@/screens/MainScreen';
+import { MotherProfileScreen } from '@/screens/MotherProfileScreen';
 import { OtpScreen } from '@/screens/OtpScreen';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
@@ -11,10 +12,11 @@ import { WelcomeScreen } from '@/screens/WelcomeScreen';
  * Root navigation stack.
  *
  * Splash (initial) → token routing → Welcome or Main. Welcome → Email (E1-S3)
- * → Otp(email) → Consent (E1-S4) → Main. No language picker — E1-S2 deferred
- * (DEC-PRD-020). Tab navigator lands in E2/E5.
+ * → Otp(email) → Consent (E1-S4) → MotherProfile (E1-S5) → Main. No language
+ * picker — E1-S2 deferred (DEC-PRD-020). Child profile (E1-S6) will slot in
+ * after MotherProfile. Tab navigator lands in E2/E5.
  *
- * @see _bmad-output/planning-artifacts/epics/.../epics.md → E1-S1, E1-S3, E1-S4
+ * @see _bmad-output/planning-artifacts/epics/.../epics.md → E1-S1, E1-S3, E1-S4, E1-S5
  */
 export type RootStackParamList = {
   Splash: undefined;
@@ -22,6 +24,7 @@ export type RootStackParamList = {
   Email: undefined;
   Otp: { email: string };
   Consent: undefined;
+  MotherProfile: undefined;
   Main: undefined;
 };
 
@@ -35,6 +38,7 @@ export function RootNavigator(): React.JSX.Element {
       <Stack.Screen name="Email" component={EmailScreen} />
       <Stack.Screen name="Otp" component={OtpScreen} />
       <Stack.Screen name="Consent" component={ConsentScreen} />
+      <Stack.Screen name="MotherProfile" component={MotherProfileScreen} />
       <Stack.Screen name="Main" component={MainScreen} />
     </Stack.Navigator>
   );

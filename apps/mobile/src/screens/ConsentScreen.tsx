@@ -38,7 +38,8 @@ export function ConsentScreen({ navigation }: Props): React.JSX.Element {
     setError(null);
     try {
       await recordConsent({ terms, medicalDisclaimer: medical, marketingEmails: marketing });
-      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+      // Consent given → basic mother profile (E1-S5) before the app.
+      navigation.reset({ index: 0, routes: [{ name: 'MotherProfile' }] });
     } catch {
       setError('Не вдалося зберегти згоду. Спробуй ще раз.');
     } finally {
