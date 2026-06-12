@@ -1,15 +1,17 @@
+import { AGE_GROUPS, codePointLength, type AgeGroup } from '@tyavatyaka/shared';
+
 import { apiPatchAuthed } from './api';
 
-/** Age-group options (E1-S5 AC #1) — mirror the backend enum. */
-export const AGE_GROUPS = ['18-24', '25-29', '30-34', '35-39', '40+'] as const;
-export type AgeGroup = (typeof AGE_GROUPS)[number];
+/** Age-group options (E1-S5 AC #1) — single source of truth in @tyavatyaka/shared. */
+export { AGE_GROUPS };
+export type { AgeGroup };
 
 export const DISPLAY_NAME_MIN = 2;
 export const DISPLAY_NAME_MAX = 30;
 
 /** Count Unicode code points so emoji names are bounded by grapheme, not bytes. */
 export function displayNameLength(name: string): number {
-  return [...name.trim()].length;
+  return codePointLength(name.trim());
 }
 
 export function isValidDisplayName(name: string): boolean {

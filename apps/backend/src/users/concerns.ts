@@ -5,18 +5,10 @@
  * mode (E7); `emotions` later triggers a Day-3 EPDS nudge (E6).
  */
 
-export const CONCERNS = [
-  'sleep',
-  'emotions',
-  'behavior',
-  'feeding',
-  'development',
-  'partner',
-  'family',
-  'war_safety',
-  'just_talk',
-] as const;
-export type Concern = (typeof CONCERNS)[number];
+import { CONCERNS, type Concern } from '@tyavatyaka/shared';
+
+export { CONCERNS };
+export type { Concern };
 
 export const CONCERNS_MIN = 1;
 export const CONCERNS_MAX = CONCERNS.length; // 9

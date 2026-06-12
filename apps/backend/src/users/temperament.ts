@@ -6,15 +6,10 @@
  * 0–6 (the full tag set) rather than the concerns' strict 1–N.
  */
 
-export const TEMPERAMENT_TAGS = [
-  'high-energy',
-  'sensitive',
-  'slow-to-warm',
-  'regular-routine',
-  'intense-reactions',
-  'easy-adaptation',
-] as const;
-export type TemperamentTag = (typeof TEMPERAMENT_TAGS)[number];
+import { TEMPERAMENT_TAGS, type TemperamentTag } from '@tyavatyaka/shared';
+
+export { TEMPERAMENT_TAGS };
+export type { TemperamentTag };
 
 export const TEMPERAMENT_MAX = TEMPERAMENT_TAGS.length; // 6
 

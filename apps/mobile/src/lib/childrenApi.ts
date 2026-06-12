@@ -1,26 +1,33 @@
+import {
+  MAX_AGE_YEARS,
+  ageMonths,
+  codePointLength,
+  isOutOfTargetAge,
+  type Concern,
+  type Gender,
+} from '@tyavatyaka/shared';
+
 import { apiPatchAuthed, apiPostAuthed } from './api';
 
-/** Gender options (E1-S6 AC #1). Value mirrors the backend enum; label is UA copy. */
-export const GENDER_OPTIONS = [
+// Enums + age math come from @tyavatyaka/shared (single source of truth with the
+// backend); this file holds the mobile-only UI labels + request shaping.
+export { MAX_AGE_YEARS, ageMonths, isOutOfTargetAge };
+export type { Concern, Gender };
+
+/** Gender options (E1-S6 AC #1). Values come from the shared enum; labels are UA copy. */
+export const GENDER_OPTIONS: readonly { value: Gender; label: string }[] = [
   { value: 'girl', label: 'Дівчинка' },
   { value: 'boy', label: 'Хлопчик' },
   { value: 'unspecified', label: 'Поки не скажу' },
-] as const;
-
-export type Gender = (typeof GENDER_OPTIONS)[number]['value'];
+];
 
 export const CHILD_NAME_MIN = 1;
 export const CHILD_NAME_MAX = 30;
-export const MAX_AGE_YEARS = 5;
-
-// Supported band (AC #2): outside 4–28 months → "are you sure" modal.
-export const SUPPORTED_MIN_MONTHS = 4;
-export const SUPPORTED_MAX_MONTHS = 28;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isValidChildName(name: string): boolean {
-  const len = [...name.trim()].length;
+  const len = codePointLength(name.trim());
   return len >= CHILD_NAME_MIN && len <= CHILD_NAME_MAX;
 }
 
@@ -38,19 +45,6 @@ export function buildDateOfBirth(year: string, month: string, day: string): stri
   const mm = String(m).padStart(2, '0');
   const dd = String(d).padStart(2, '0');
   return `${y}-${mm}-${dd}`;
-}
-
-/** Whole months between a DOB string and `now` (calendar-based). */
-export function ageMonths(dateOfBirth: string, now: Date): number {
-  if (!DATE_RE.test(dateOfBirth)) return 0;
-  const [y, m, d] = dateOfBirth.split('-').map(Number) as [number, number, number];
-  let months = (now.getUTCFullYear() - y) * 12 + (now.getUTCMonth() - (m - 1));
-  if (now.getUTCDate() < d) months -= 1;
-  return Math.max(0, months);
-}
-
-export function isOutOfTargetAge(months: number): boolean {
-  return months < SUPPORTED_MIN_MONTHS || months > SUPPORTED_MAX_MONTHS;
 }
 
 /** True if the DOB is in the future relative to `now` (AC edge case). */
@@ -83,8 +77,8 @@ export async function createChild(input: ChildInput): Promise<CreatedChild> {
   });
 }
 
-/** Initial-concern options (E1-S7 AC #2). Value mirrors the backend enum; label is UA copy. */
-export const CONCERN_OPTIONS = [
+/** Initial-concern options (E1-S7 AC #2). Values come from the shared enum; labels are UA copy. */
+export const CONCERN_OPTIONS: readonly { value: Concern; label: string }[] = [
   { value: 'sleep', label: 'Сон малюка' },
   { value: 'emotions', label: 'Мої емоції / вигорання' },
   { value: 'behavior', label: 'Поведінка та істерики' },
@@ -94,9 +88,7 @@ export const CONCERN_OPTIONS = [
   { value: 'family', label: 'Конфлікти з родиною' },
   { value: 'war_safety', label: 'Війна та безпека' },
   { value: 'just_talk', label: 'Просто хочу поговорити' },
-] as const;
-
-export type Concern = (typeof CONCERN_OPTIONS)[number]['value'];
+];
 
 export const CONCERNS_MIN = 1;
 export const CONCERNS_MAX = CONCERN_OPTIONS.length; // 9

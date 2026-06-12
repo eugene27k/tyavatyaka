@@ -1,15 +1,10 @@
+import { TEMPERAMENT_TAGS, type TemperamentTag } from '@tyavatyaka/shared';
+
 import { apiPatchAuthed } from './api';
 
-/** NYLS-derived temperament tags (E1-S9 / E9). Mirror the backend enum. */
-export const TEMPERAMENT_TAGS = [
-  'high-energy',
-  'sensitive',
-  'slow-to-warm',
-  'regular-routine',
-  'intense-reactions',
-  'easy-adaptation',
-] as const;
-export type TemperamentTag = (typeof TEMPERAMENT_TAGS)[number];
+/** NYLS-derived temperament tags (E1-S9 / E9) — single source of truth in @tyavatyaka/shared. */
+export { TEMPERAMENT_TAGS };
+export type { TemperamentTag };
 
 export const MAX_RESULT_TAGS = 5;
 export const SKIP_THRESHOLD = 3; // ≥3 "Не знаю" → at most 2 tags (incomplete quiz)

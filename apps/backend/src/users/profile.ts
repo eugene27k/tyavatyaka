@@ -6,8 +6,10 @@
  * name (AC edge case) is bounded to 30 "characters", not 30 bytes.
  */
 
-export const AGE_GROUPS = ['18-24', '25-29', '30-34', '35-39', '40+'] as const;
-export type AgeGroup = (typeof AGE_GROUPS)[number];
+import { AGE_GROUPS, codePointLength, type AgeGroup } from '@tyavatyaka/shared';
+
+export { AGE_GROUPS };
+export type { AgeGroup };
 
 export const DISPLAY_NAME_MIN = 2;
 export const DISPLAY_NAME_MAX = 30;
@@ -20,11 +22,6 @@ export interface ProfileUpdate {
 }
 
 export type ProfileValidation = { ok: true; value: ProfileUpdate } | { ok: false; error: string };
-
-/** Count Unicode code points (so a 2-code-point emoji counts as ~1 grapheme, not its byte length). */
-function codePointLength(s: string): number {
-  return [...s].length;
-}
 
 function isAgeGroup(v: string): v is AgeGroup {
   return (AGE_GROUPS as readonly string[]).includes(v);
