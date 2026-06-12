@@ -43,7 +43,22 @@ describe('loadEnv', () => {
 
   it('uses an explicitly provided DATABASE_URL in production', () => {
     const url = 'postgres://u:p@db.prod.internal:5432/app';
-    expect(loadEnv({ NODE_ENV: 'production', DATABASE_URL: url }).DATABASE_URL).toBe(url);
+    // JWT_SECRET is also required in production (E1-S3) — provide both.
+    expect(
+      loadEnv({ NODE_ENV: 'production', DATABASE_URL: url, JWT_SECRET: 'prod-secret' })
+        .DATABASE_URL,
+    ).toBe(url);
+  });
+
+  it('requires JWT_SECRET (fail-fast) when NODE_ENV=production (E1-S3)', () => {
+    const url = 'postgres://u:p@db.prod.internal:5432/app';
+    expect(() => loadEnv({ NODE_ENV: 'production', DATABASE_URL: url })).toThrow(
+      /JWT_SECRET is required/,
+    );
+  });
+
+  it('defaults JWT_SECRET in development/test', () => {
+    expect(loadEnv({ NODE_ENV: 'test' }).JWT_SECRET).toBeTruthy();
   });
 
   it('rejects an empty DATABASE_URL', () => {

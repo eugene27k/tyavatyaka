@@ -8,6 +8,7 @@ import { registerErrorHandler } from './lib/errors';
 import { loggerOptions } from './lib/logger';
 import { getRateLimitRedis } from './lib/rateLimitStore';
 import { genReqId } from './lib/requestId';
+import { authRoutes } from './routes/auth';
 import { healthRoutes } from './routes/health';
 
 /**
@@ -54,6 +55,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   registerErrorHandler(app);
 
   await app.register(healthRoutes, { prefix: '/api/v1', env });
+  await app.register(authRoutes, { prefix: '/api/v1/auth' });
 
   return app;
 }

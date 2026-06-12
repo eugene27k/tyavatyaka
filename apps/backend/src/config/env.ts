@@ -31,6 +31,10 @@ const EnvSchema = z
     // Redis store (correct across instances); when unset, an in-memory store
     // (per-instance) is used. Full BullMQ/cron wiring lands in E0-S6.
     REDIS_URL: z.string().min(1).optional(),
+    // JWT signing secret (E1-S3). Required (fail-fast) outside development/test;
+    // a fixed dev default lets local auth work with zero config. NEVER use the
+    // dev default in production — the transform enforces this.
+    JWT_SECRET: z.string().min(1).optional(),
   })
   .transform((env, ctx) => {
     const isLocalEnv = env.NODE_ENV === 'development' || env.NODE_ENV === 'test';
@@ -43,7 +47,17 @@ const EnvSchema = z
       });
       return z.NEVER;
     }
-    return { ...env, DATABASE_URL: databaseUrl };
+    const jwtSecret =
+      env.JWT_SECRET ?? (isLocalEnv ? 'dev-insecure-jwt-secret-not-for-prod' : undefined);
+    if (!jwtSecret) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET is required when NODE_ENV is not development or test',
+      });
+      return z.NEVER;
+    }
+    return { ...env, DATABASE_URL: databaseUrl, JWT_SECRET: jwtSecret };
   });
 
 export type Env = z.infer<typeof EnvSchema>;
