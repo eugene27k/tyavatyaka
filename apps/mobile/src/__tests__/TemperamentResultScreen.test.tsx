@@ -36,9 +36,9 @@ describe('TemperamentResultScreen (E1-S9 / E9-S3)', () => {
     expect(getByText(/Ми поки не зібрали достатньо відповідей/)).toBeTruthy();
   });
 
-  it('«Зрозуміло, продовжити» enters the app (reset to Main)', () => {
+  it('«Зрозуміло, продовжити» advances to the aha welcome', () => {
     const { getByText, navigation } = renderScreen(['easy-adaptation']);
     fireEvent.press(getByText('Зрозуміло, продовжити'));
-    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] });
+    expect(navigation.navigate).toHaveBeenCalledWith('WelcomeAha');
   });
 });

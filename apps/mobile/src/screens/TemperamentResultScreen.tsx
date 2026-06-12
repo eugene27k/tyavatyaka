@@ -20,7 +20,8 @@ export function TemperamentResultScreen({ route, navigation }: Props): React.JSX
   const { tags } = route.params;
 
   const goNext = (): void => {
-    navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+    // → static aha welcome (E1-S10), the first-session presence moment.
+    navigation.navigate('WelcomeAha');
   };
 
   return (
