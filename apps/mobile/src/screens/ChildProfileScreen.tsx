@@ -61,8 +61,9 @@ export function ChildProfileScreen({ navigation }: Props): React.JSX.Element {
     setSaving(true);
     setError(null);
     try {
-      await createChild({ name, dateOfBirth: dob, gender, isFirstChild });
-      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+      const created = await createChild({ name, dateOfBirth: dob, gender, isFirstChild });
+      // Child saved → initial concerns (E1-S7), scoped to this child.
+      navigation.navigate('Concerns', { childId: created.id });
     } catch {
       setError('Не вдалося зберегти. Перевір інтернет і спробуй ще раз.');
     } finally {

@@ -1,4 +1,4 @@
-import { apiPostAuthed } from './api';
+import { apiPatchAuthed, apiPostAuthed } from './api';
 
 /** Gender options (E1-S6 AC #1). Value mirrors the backend enum; label is UA copy. */
 export const GENDER_OPTIONS = [
@@ -81,4 +81,27 @@ export async function createChild(input: ChildInput): Promise<CreatedChild> {
     gender: input.gender,
     is_first_child: input.isFirstChild,
   });
+}
+
+/** Initial-concern options (E1-S7 AC #2). Value mirrors the backend enum; label is UA copy. */
+export const CONCERN_OPTIONS = [
+  { value: 'sleep', label: 'Сон малюка' },
+  { value: 'emotions', label: 'Мої емоції / вигорання' },
+  { value: 'behavior', label: 'Поведінка та істерики' },
+  { value: 'feeding', label: 'Прикорм / харчування' },
+  { value: 'development', label: 'Розвиток та мова' },
+  { value: 'partner', label: 'Стосунки з партнером' },
+  { value: 'family', label: 'Конфлікти з родиною' },
+  { value: 'war_safety', label: 'Війна та безпека' },
+  { value: 'just_talk', label: 'Просто хочу поговорити' },
+] as const;
+
+export type Concern = (typeof CONCERN_OPTIONS)[number]['value'];
+
+export const CONCERNS_MIN = 1;
+export const CONCERNS_MAX = CONCERN_OPTIONS.length; // 9
+
+/** Set the child's initial concerns (E1-S7 AC #5). Requires a valid access token. */
+export async function updateConcerns(childId: string, concerns: Concern[]): Promise<void> {
+  await apiPatchAuthed(`/api/v1/children/${childId}`, { initial_concerns: concerns });
 }

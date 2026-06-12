@@ -7,9 +7,9 @@ import { users } from './users';
  * DATE (no time/zone — a birthday is a day, not an instant); `age_months` is NOT
  * stored, it's computed on read. `gender` is a text enum ('girl' | 'boy' |
  * 'unspecified'). `out_of_target_age` records that the user proceeded past the
- * 4–28-month support window (AC #2). Later stories add temperament_tags +
- * initial_concerns (E1-S7/S9). Many children per user is supported by schema
- * (one active profile in MVP UI).
+ * 4–28-month support window (AC #2). `initial_concerns` is a set of standardized
+ * enum tags (E1-S7). Later stories add temperament_tags (E1-S9). Many children
+ * per user is supported by schema (one active profile in MVP UI).
  */
 export const children = pgTable('children', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -21,6 +21,7 @@ export const children = pgTable('children', {
   gender: text('gender').notNull(),
   isFirstChild: boolean('is_first_child').notNull(),
   outOfTargetAge: boolean('out_of_target_age').notNull().default(false),
+  initialConcerns: text('initial_concerns').array(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),

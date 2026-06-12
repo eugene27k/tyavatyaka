@@ -55,7 +55,7 @@ describe('ChildProfileScreen (E1-S6)', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('saves an in-target child directly (no modal) and resets to Main', async () => {
+  it('saves an in-target child directly (no modal) and advances to Concerns', async () => {
     const spy = jest
       .spyOn(childrenApi, 'createChild')
       .mockResolvedValue({ id: 'c1', age_months: 12, out_of_target_age: false });
@@ -69,7 +69,7 @@ describe('ChildProfileScreen (E1-S6)', () => {
     expect(queryByText(/Тяватяка зараз створена/)).toBeNull();
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
     await waitFor(() =>
-      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] }),
+      expect(navigation.navigate).toHaveBeenCalledWith('Concerns', { childId: 'c1' }),
     );
   });
 
@@ -89,7 +89,9 @@ describe('ChildProfileScreen (E1-S6)', () => {
 
     fireEvent.press(getByText('Так, продовжити'));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(navigation.reset).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(navigation.navigate).toHaveBeenCalledWith('Concerns', { childId: 'c2' }),
+    );
   });
 
   it('«Повернутись» dismisses the modal without saving', () => {
