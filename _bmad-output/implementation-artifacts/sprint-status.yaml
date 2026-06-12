@@ -87,10 +87,10 @@ development_status:
   epic-1-retrospective: optional
 
   # ─── EPIC E2 — Conversational AI Chat (Sprints S2-S3) ───
-  epic-2: backlog                                 # EPIC E2 — Conversational AI Chat (Gemini 2.5 Flash + GPT-4o-mini fallback) (~95 SP)
-  2-1-chat-ui-message-list: backlog               # E2-S1 — UI чату: список повідомлень | P0 | 5 SP
-  2-2-text-input-bar: backlog                     # E2-S2 — Введення повідомлення (text input) | P0 | 3 SP
-  2-3-messages-api-endpoint: backlog              # E2-S3 — Backend: POST /api/v1/conversations/messages | P0 | 5 SP
+  epic-2: in-progress                             # EPIC E2 — Conversational AI Chat (Gemini 2.5 Flash + GPT-4o-mini fallback) (~95 SP) | started 2026-06-13 (chat core via mock provider; real LLM blocked on keys)
+  2-1-chat-ui-message-list: review                # E2-S1 — UI чату: список повідомлень | P0 | 5 SP | dev complete 2026-06-13 (Opus 4.8). Chat bubble list + auto-scroll in MainScreen. See 2-1-chat-core-mock-ai.md (S1/S2/S3 shipped together).
+  2-2-text-input-bar: review                      # E2-S2 — Введення повідомлення (text input) | P0 | 3 SP | dev complete 2026-06-13. Multiline input + send + typing indicator + optimistic bubble.
+  2-3-messages-api-endpoint: review               # E2-S3 — POST /api/v1/conversations/messages | P0 | 5 SP | dev complete 2026-06-13. Idempotent (client_message_id), ownership-scoped, free-tier 50/day cap (DEC-PRD-021), child-context personalization, pluggable AI provider (MOCK until LLM keys; getAiProvider() = swap point for E2-S6/S7). 130 backend + 81 mobile unit tests + gated chat.integration. Also closes E1-S10 AC#5 (aha opener → first message). Pending: real LLM (keys), streaming (E2-S4), E3 memory, E4 safety, device run.
   2-4-streaming-ai-response-ui: backlog           # E2-S4 — Streaming AI-відповіді в UI | P0 | 5 SP
   2-5-system-prompt-tone-safety: backlog          # E2-S5 — System Prompt: tone of voice, безпека, формат | P0 | 8 SP
   2-6-gemini-integration: backlog                 # E2-S6 — Інтеграція з Gemini 2.5 Flash (primary) | P0 | 8 SP

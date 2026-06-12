@@ -10,6 +10,7 @@ import { getRateLimitRedis } from './lib/rateLimitStore';
 import { genReqId } from './lib/requestId';
 import { authRoutes } from './routes/auth';
 import { childrenRoutes } from './routes/children';
+import { conversationRoutes } from './routes/conversations';
 import { healthRoutes } from './routes/health';
 import { userRoutes } from './routes/users';
 
@@ -60,6 +61,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   await app.register(authRoutes, { prefix: '/api/v1/auth' });
   await app.register(userRoutes, { prefix: '/api/v1/users' });
   await app.register(childrenRoutes, { prefix: '/api/v1/children' });
+  await app.register(conversationRoutes, { prefix: '/api/v1/conversations' });
 
   return app;
 }

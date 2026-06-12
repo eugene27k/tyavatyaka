@@ -21,10 +21,13 @@ type Props = NativeStackScreenProps<RootStackParamList, 'WelcomeAha'>;
  * returning users skip this (Splash → Main). UA-only copy.
  */
 export function WelcomeAhaScreen({ navigation }: Props): React.JSX.Element {
-  const enterApp = (_reply?: WelcomeQuickReply): void => {
-    // S1 stub: no chat backend yet, so any choice enters the app. The chosen
-    // opener becomes the first message once the AI Service lands (E2-S3, AC #5).
-    navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+  const enterApp = (reply?: WelcomeQuickReply): void => {
+    // The chosen quick-reply becomes the first chat message (E1-S10 AC #5); a bare
+    // "continue" (no reply) just enters the chat.
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Main', params: reply ? { opener: reply.label } : undefined }],
+    });
   };
 
   return (

@@ -31,10 +31,13 @@ describe('WelcomeAhaScreen (E1-S10 static stub)', () => {
     }
   });
 
-  it('tapping a quick-reply enters the app (reset to Main)', () => {
+  it('tapping a quick-reply enters the chat with that opener (reset to Main)', () => {
     const { getByText, navigation } = renderScreen();
     fireEvent.press(getByText('Розкажу про сон'));
-    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Main' }] });
+    expect(navigation.reset).toHaveBeenCalledWith({
+      index: 0,
+      routes: [{ name: 'Main', params: { opener: 'Розкажу про сон' } }],
+    });
   });
 
   it('shows the medical disclaimer (E1-S14 — first AI surface)', () => {

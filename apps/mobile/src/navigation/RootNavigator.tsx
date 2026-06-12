@@ -42,7 +42,7 @@ export type RootStackParamList = {
   TemperamentResult: { childId: string; tags: TemperamentTag[] };
   WelcomeAha: undefined;
   ConsentUpdate: { version: string; changeSummaryUk: string | null };
-  Main: undefined;
+  Main: { opener?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
