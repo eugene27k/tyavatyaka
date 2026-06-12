@@ -56,6 +56,11 @@ export async function apiPatchAuthed<T>(path: string, body: unknown): Promise<T>
   return requestJson<T>('PATCH', path, body, await authHeader());
 }
 
+/** GET with the stored access token (E1-S13 consent status). */
+export async function apiGetAuthed<T>(path: string): Promise<T> {
+  return requestJson<T>('GET', path, undefined, await authHeader());
+}
+
 async function authHeader(): Promise<Record<string, string>> {
   const token = await getToken();
   if (!token) {
@@ -65,15 +70,19 @@ async function authHeader(): Promise<Record<string, string>> {
 }
 
 async function requestJson<T>(
-  method: 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH',
   path: string,
   body: unknown,
   extraHeaders: Record<string, string>,
 ): Promise<T> {
+  const hasBody = body !== undefined;
   const res = await fetch(`${baseUrl()}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', ...extraHeaders },
-    body: JSON.stringify(body),
+    headers: {
+      ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+      ...extraHeaders,
+    },
+    ...(hasBody ? { body: JSON.stringify(body) } : {}),
   });
 
   const text = await res.text();

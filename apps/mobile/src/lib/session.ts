@@ -1,5 +1,6 @@
 import { ApiRequestError } from './api';
 import { refreshSession } from './authApi';
+import { getConsentStatus } from './legalApi';
 import { clearToken, getRefreshToken, getToken, setTokens } from './secureStorage';
 
 export type StartRoute = 'Main' | 'Welcome';
@@ -7,6 +8,15 @@ export type StartRoute = 'Main' | 'Welcome';
 export interface StartDecision {
   route: StartRoute;
   userId: string | null;
+}
+
+export type LaunchRoute = 'Main' | 'Welcome' | 'ConsentUpdate';
+
+export interface LaunchDecision {
+  route: LaunchRoute;
+  userId: string | null;
+  /** Present only when route === 'ConsentUpdate'. */
+  consent?: { version: string; changeSummaryUk: string | null };
 }
 
 /**
@@ -39,4 +49,29 @@ export async function resolveStartRoute(): Promise<StartDecision> {
     // Offline / transient — keep the user in the app optimistically.
     return { route: 'Main', userId: null };
   }
+}
+
+/**
+ * Full launch decision (E1-S12 + E1-S13): resolve the session, then — for a
+ * signed-in user — check whether updated legal docs require re-acceptance before
+ * the app. A failed consent check (offline/error) does NOT block entry.
+ */
+export async function resolveLaunch(): Promise<LaunchDecision> {
+  const base = await resolveStartRoute();
+  if (base.route !== 'Main') {
+    return { route: base.route, userId: base.userId };
+  }
+  try {
+    const status = await getConsentStatus();
+    if (status.needsReacceptance) {
+      return {
+        route: 'ConsentUpdate',
+        userId: base.userId,
+        consent: { version: status.currentVersion, changeSummaryUk: status.changeSummaryUk },
+      };
+    }
+  } catch {
+    // Tolerate a failed check — don't lock the user out over consent status.
+  }
+  return { route: 'Main', userId: base.userId };
 }

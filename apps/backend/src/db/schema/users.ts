@@ -16,6 +16,7 @@ export const users = pgTable('users', {
   city: text('city'),
   ageGroup: text('age_group'),
   notificationsEnabled: boolean('notifications_enabled').notNull().default(false),
+  lastConsentVersion: text('last_consent_version'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),

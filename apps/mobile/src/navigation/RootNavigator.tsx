@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ChildProfileScreen } from '@/screens/ChildProfileScreen';
 import { ConcernsScreen } from '@/screens/ConcernsScreen';
 import { ConsentScreen } from '@/screens/ConsentScreen';
+import { ConsentUpdateScreen } from '@/screens/ConsentUpdateScreen';
 import { EmailScreen } from '@/screens/EmailScreen';
 import { MainScreen } from '@/screens/MainScreen';
 import { MotherProfileScreen } from '@/screens/MotherProfileScreen';
@@ -40,6 +41,7 @@ export type RootStackParamList = {
   TemperamentQuiz: { childId: string };
   TemperamentResult: { childId: string; tags: TemperamentTag[] };
   WelcomeAha: undefined;
+  ConsentUpdate: { version: string; changeSummaryUk: string | null };
   Main: undefined;
 };
 
@@ -60,6 +62,7 @@ export function RootNavigator(): React.JSX.Element {
       <Stack.Screen name="TemperamentQuiz" component={TemperamentQuizScreen} />
       <Stack.Screen name="TemperamentResult" component={TemperamentResultScreen} />
       <Stack.Screen name="WelcomeAha" component={WelcomeAhaScreen} />
+      <Stack.Screen name="ConsentUpdate" component={ConsentUpdateScreen} />
       <Stack.Screen name="Main" component={MainScreen} />
     </Stack.Navigator>
   );

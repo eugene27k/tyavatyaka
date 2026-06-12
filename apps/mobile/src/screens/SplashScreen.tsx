@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { resolveStartRoute } from '@/lib/session';
+import { resolveLaunch } from '@/lib/session';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { colors, typography } from '@/theme';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -13,9 +13,10 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 const SPLASH_MS = 1500;
 
 /**
- * Splash (AC #1): shows the wordmark ~1.5s, then routes returning users (E1-S12).
- * `resolveStartRoute` does a silent refresh — valid session → Main, expired/
- * revoked → Welcome, offline → optimistic Main. New users → Welcome.
+ * Splash (AC #1): shows the wordmark ~1.5s, then routes via `resolveLaunch` —
+ * silent refresh (E1-S12) + a legal-version re-acceptance check (E1-S13). Valid
+ * session → Main (or ConsentUpdate if terms changed); expired/revoked → Welcome;
+ * offline → optimistic Main. New users → Welcome.
  */
 export function SplashScreen({ navigation }: Props): React.JSX.Element {
   const setAuthenticated = useAuthStore((s) => s.setAuthenticated);
@@ -25,15 +26,33 @@ export function SplashScreen({ navigation }: Props): React.JSX.Element {
     const started = Date.now();
 
     const decide = async (): Promise<void> => {
-      const { route, userId } = await resolveStartRoute();
+      const decision = await resolveLaunch();
       const elapsed = Date.now() - started;
       const wait = Math.max(0, SPLASH_MS - elapsed);
       setTimeout(() => {
         if (cancelled) return;
-        if (route === 'Main') {
-          setAuthenticated(true, userId);
+        if (decision.route !== 'Welcome') {
+          setAuthenticated(true, decision.userId);
         }
-        navigation.reset({ index: 0, routes: [{ name: route }] });
+        if (decision.route === 'ConsentUpdate' && decision.consent) {
+          navigation.reset({
+            index: 0,
+            routes: [
+              {
+                name: 'ConsentUpdate',
+                params: {
+                  version: decision.consent.version,
+                  changeSummaryUk: decision.consent.changeSummaryUk,
+                },
+              },
+            ],
+          });
+          return;
+        }
+        navigation.reset({
+          index: 0,
+          routes: [{ name: decision.route === 'Welcome' ? 'Welcome' : 'Main' }],
+        });
       }, wait);
     };
 

@@ -2,11 +2,19 @@ import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { requireAuth } from '../auth/middleware';
-import { CONSENT_VERSION } from '../config/constants';
 import { getDb } from '../db/client';
-import { userConsents, userDevices, users } from '../db/schema';
+import { legalDocuments, userConsents, userDevices, users } from '../db/schema';
+import { currentConsentVersion, resolveConsentStatus } from '../users/consentVersion';
 import { validateDeviceInput } from '../users/device';
 import { validateProfileUpdate } from '../users/profile';
+
+/** Columns the consent-version logic needs from legal_documents. */
+const legalCols = {
+  version: legalDocuments.version,
+  severity: legalDocuments.severity,
+  publishedAt: legalDocuments.publishedAt,
+  changeSummaryUk: legalDocuments.changeSummaryUk,
+};
 
 interface ConsentBody {
   consent_terms?: unknown;
@@ -19,9 +27,11 @@ interface ConsentBody {
  *
  * - PATCH /me         — partial mother-profile update (E1-S5 AC #3):
  *   display_name / city / age_group. Validated by `validateProfileUpdate`.
- * - POST /me/consent  — records a GDPR consent row (E1-S4 AC #4). Both required
- *   consents must be true; marketing is optional. Stored as a versioned audit
- *   row (history kept) with IP + user-agent.
+ * - POST /me/consent  — records a GDPR consent row (E1-S4 AC #4; E1-S13 re-accept).
+ *   Both required consents must be true; marketing is optional. Stores the CURRENT
+ *   consent version (from legal_documents) on the row + on users.last_consent_version.
+ * - GET  /me/consent-status — current version + whether re-acceptance is needed
+ *   (E1-S13 AC #1/#2), driving the version-bump modal.
  * - POST /me/devices  — registers a push token (E1-S8 AC #3); upserts by token
  *   (reinstall-safe) and flips notifications_enabled on.
  * - POST /me/delete   — hard-deletes the account (E1-S4 AC #5 "Не погоджуюсь").
@@ -90,19 +100,49 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       }
 
       const db = getDb();
+      const docs = await db.select(legalCols).from(legalDocuments);
+      const version = currentConsentVersion(docs);
+      const now = new Date();
+
       await db.insert(userConsents).values({
         userId: req.userId!,
         consentTerms: terms,
         consentMedicalDisclaimer: medical,
         consentMarketingEmails: marketing,
-        consentVersion: CONSENT_VERSION,
+        consentVersion: version,
         ip: req.ip,
         userAgent: req.headers['user-agent'] ?? null,
       });
+      // Track the accepted version so the launch check (E1-S13) knows it's current.
+      await db
+        .update(users)
+        .set({ lastConsentVersion: version, updatedAt: now })
+        .where(eq(users.id, req.userId!));
 
-      return reply.status(201).send({ status: 'recorded', consent_version: CONSENT_VERSION });
+      return reply.status(201).send({ status: 'recorded', consent_version: version });
     },
   );
+
+  app.get('/me/consent-status', { preHandler: requireAuth }, async (req, reply) => {
+    const db = getDb();
+    const [user] = await db
+      .select({ last: users.lastConsentVersion })
+      .from(users)
+      .where(eq(users.id, req.userId!));
+    if (!user) {
+      return reply
+        .status(404)
+        .send({ error: 'User not found', code: 'NOT_FOUND', request_id: req.id });
+    }
+    const docs = await db.select(legalCols).from(legalDocuments);
+    const status = resolveConsentStatus(user.last, docs);
+    return reply.status(200).send({
+      current_version: status.currentVersion,
+      needs_reacceptance: status.needsReacceptance,
+      change_summary_uk: status.changeSummaryUk,
+      severity: status.severity,
+    });
+  });
 
   app.post(
     '/me/devices',
