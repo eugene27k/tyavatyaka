@@ -1,4 +1,4 @@
-import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { users } from './users';
 
@@ -33,5 +33,25 @@ export const refreshTokens = pgTable('refresh_tokens', {
   tokenHash: text('token_hash').notNull().unique(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * user_consents — versioned GDPR consent audit trail (E1-S4). One row per
+ * acceptance; keeping history (not a single mutable row) lets us prove what was
+ * agreed and when, and re-prompt when `consent_version` changes (E1-S13).
+ * `ip` / `user_agent` captured for the audit record (architecture §7.4).
+ */
+export const userConsents = pgTable('user_consents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  consentTerms: boolean('consent_terms').notNull(),
+  consentMedicalDisclaimer: boolean('consent_medical_disclaimer').notNull(),
+  consentMarketingEmails: boolean('consent_marketing_emails').notNull().default(false),
+  consentVersion: text('consent_version').notNull(),
+  ip: text('ip'),
+  userAgent: text('user_agent'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });

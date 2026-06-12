@@ -10,6 +10,7 @@ import { getRateLimitRedis } from './lib/rateLimitStore';
 import { genReqId } from './lib/requestId';
 import { authRoutes } from './routes/auth';
 import { healthRoutes } from './routes/health';
+import { userRoutes } from './routes/users';
 
 /**
  * Build a fully-configured Fastify instance WITHOUT binding a port.
@@ -56,6 +57,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
 
   await app.register(healthRoutes, { prefix: '/api/v1', env });
   await app.register(authRoutes, { prefix: '/api/v1/auth' });
+  await app.register(userRoutes, { prefix: '/api/v1/users' });
 
   return app;
 }

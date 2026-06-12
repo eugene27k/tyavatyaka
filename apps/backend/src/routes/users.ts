@@ -1,0 +1,68 @@
+import { eq } from 'drizzle-orm';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+import { requireAuth } from '../auth/middleware';
+import { CONSENT_VERSION } from '../config/constants';
+import { getDb } from '../db/client';
+import { userConsents, users } from '../db/schema';
+
+interface ConsentBody {
+  consent_terms?: unknown;
+  consent_medical_disclaimer?: unknown;
+  consent_marketing_emails?: unknown;
+}
+
+/**
+ * Authenticated user routes under /api/v1/users (E1-S4).
+ *
+ * - POST /me/consent — records a GDPR consent row (E1-S4 AC #4). Both required
+ *   consents must be true; marketing is optional. Stored as a versioned audit
+ *   row (history kept) with IP + user-agent.
+ * - POST /me/delete  — hard-deletes the account (E1-S4 AC #5 "Не погоджуюсь").
+ *   FKs cascade (refresh_tokens, consents, children, …).
+ *
+ * All routes require a valid access token (requireAuth → req.userId).
+ */
+export async function userRoutes(app: FastifyInstance): Promise<void> {
+  app.post(
+    '/me/consent',
+    { preHandler: requireAuth },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const body = req.body as ConsentBody;
+      const terms = body.consent_terms === true;
+      const medical = body.consent_medical_disclaimer === true;
+      const marketing = body.consent_marketing_emails === true;
+
+      if (!terms || !medical) {
+        return reply.status(400).send({
+          error: 'Both required consents must be accepted',
+          code: 'VALIDATION_ERROR',
+          request_id: req.id,
+        });
+      }
+
+      const db = getDb();
+      await db.insert(userConsents).values({
+        userId: req.userId!,
+        consentTerms: terms,
+        consentMedicalDisclaimer: medical,
+        consentMarketingEmails: marketing,
+        consentVersion: CONSENT_VERSION,
+        ip: req.ip,
+        userAgent: req.headers['user-agent'] ?? null,
+      });
+
+      return reply.status(201).send({ status: 'recorded', consent_version: CONSENT_VERSION });
+    },
+  );
+
+  app.post(
+    '/me/delete',
+    { preHandler: requireAuth },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const db = getDb();
+      await db.delete(users).where(eq(users.id, req.userId!));
+      return reply.status(200).send({ status: 'deleted' });
+    },
+  );
+}

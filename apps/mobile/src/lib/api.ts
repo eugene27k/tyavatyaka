@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import { getToken } from './secureStorage';
+
 /**
  * Minimal API client for the Тяватяка backend.
  *
@@ -37,9 +39,30 @@ export class ApiRequestError extends Error {
  * `code`) on non-2xx so callers can branch on `err.code` / `err.status`.
  */
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return postJson<T>(path, body, {});
+}
+
+/**
+ * POST JSON with the stored access token as `Authorization: Bearer`. Use for
+ * routes behind `requireAuth` (consent, profile, …). Throws if no token is
+ * stored (caller must be signed in).
+ */
+export async function apiPostAuthed<T>(path: string, body: unknown): Promise<T> {
+  const token = await getToken();
+  if (!token) {
+    throw new ApiRequestError(401, { error: 'Not signed in', code: 'NO_TOKEN' });
+  }
+  return postJson<T>(path, body, { Authorization: `Bearer ${token}` });
+}
+
+async function postJson<T>(
+  path: string,
+  body: unknown,
+  extraHeaders: Record<string, string>,
+): Promise<T> {
   const res = await fetch(`${baseUrl()}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
     body: JSON.stringify(body),
   });
 

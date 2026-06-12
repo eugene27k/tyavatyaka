@@ -22,6 +22,13 @@
       "when": 1781253341987,
       "tag": "0002_auth_otp",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1781254250729,
+      "tag": "0003_user_consents",
+      "breakpoints": true
     }
   ]
 }

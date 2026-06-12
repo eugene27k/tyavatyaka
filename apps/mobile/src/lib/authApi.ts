@@ -1,4 +1,4 @@
-import { apiPost } from './api';
+import { apiPost, apiPostAuthed } from './api';
 
 /** Backend token response shape (snake_case from the API). */
 interface TokenResponse {
@@ -38,4 +38,24 @@ export async function verifyOtp(email: string, code: string): Promise<AuthTokens
     refreshToken: res.refresh_token,
     userId: res.user_id,
   };
+}
+
+export interface ConsentInput {
+  terms: boolean;
+  medicalDisclaimer: boolean;
+  marketingEmails: boolean;
+}
+
+/** Record GDPR consent (E1-S4 AC #4). Requires a valid access token. */
+export async function recordConsent(input: ConsentInput): Promise<void> {
+  await apiPostAuthed('/api/v1/users/me/consent', {
+    consent_terms: input.terms,
+    consent_medical_disclaimer: input.medicalDisclaimer,
+    consent_marketing_emails: input.marketingEmails,
+  });
+}
+
+/** Delete the current account (E1-S4 AC #5 "Не погоджуюсь"). Requires a token. */
+export async function deleteAccount(): Promise<void> {
+  await apiPostAuthed('/api/v1/users/me/delete', {});
 }

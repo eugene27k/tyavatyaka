@@ -68,7 +68,9 @@ export function OtpScreen({ route, navigation }: Props): React.JSX.Element {
       const tokens = await verifyOtp(email, value);
       verifiedRef.current = true;
       await signIn(tokens);
-      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+      // New session → consent (E1-S4) before the app. (Returning users skip this
+      // via Splash token-routing; re-consent on version bump is E1-S13.)
+      navigation.reset({ index: 0, routes: [{ name: 'Consent' }] });
     } catch (err) {
       setError(messageForCode(err));
       setCode('');
