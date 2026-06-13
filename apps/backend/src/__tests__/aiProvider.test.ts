@@ -34,7 +34,9 @@ describe('getAiProvider selection (E2-S6/S7)', () => {
   });
 
   it('returns a Gemini-primary fallback chain when both keys are set', () => {
-    const p = getAiProvider(loadEnv({ NODE_ENV: 'test', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' }));
+    const p = getAiProvider(
+      loadEnv({ NODE_ENV: 'test', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' }),
+    );
     expect(p.name).toBe('fallback(gemini>openai)');
   });
 });
@@ -48,7 +50,13 @@ describe('geminiProvider', () => {
     expect(reply).toBe('Сон виснажує.');
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toContain('gemini-2.5-flash:generateContent');
-    const body = JSON.parse(init.body as string) as { systemInstruction: unknown; contents: { role: string }[] };
+    // Key goes in the header, never the URL.
+    expect(url).not.toContain('secret-key');
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('secret-key');
+    const body = JSON.parse(init.body as string) as {
+      systemInstruction: unknown;
+      contents: { role: string }[];
+    };
     expect(body.systemInstruction).toBeTruthy();
     expect(body.contents[0]!.role).toBe('user');
   });
@@ -65,9 +73,9 @@ describe('geminiProvider', () => {
 
   it('throws when the response has no text', async () => {
     resolveJson({ candidates: [] });
-    await expect(
-      createGeminiProvider('k', 'm').generateReply(user, {}),
-    ).rejects.toBeInstanceOf(AiUnavailableError);
+    await expect(createGeminiProvider('k', 'm').generateReply(user, {})).rejects.toBeInstanceOf(
+      AiUnavailableError,
+    );
   });
 });
 
@@ -86,9 +94,9 @@ describe('openaiProvider', () => {
 
   it('throws AiUnavailableError on network failure', async () => {
     fetchMock.mockRejectedValue(new TypeError('Network request failed'));
-    await expect(
-      createOpenAiProvider('k', 'm').generateReply(user, {}),
-    ).rejects.toBeInstanceOf(AiUnavailableError);
+    await expect(createOpenAiProvider('k', 'm').generateReply(user, {})).rejects.toBeInstanceOf(
+      AiUnavailableError,
+    );
   });
 });
 

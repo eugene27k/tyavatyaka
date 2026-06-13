@@ -53,9 +53,10 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       const userId = req.userId!;
 
       // Idempotent retry: this client_message_id was already processed → return the
-      // reply we already stored, don't create a duplicate turn.
+      // reply that actually followed THIS user turn (not the latest in the convo —
+      // another message may have completed in between), don't create a duplicate.
       const [dupe] = await db
-        .select({ conversationId: messages.conversationId })
+        .select({ conversationId: messages.conversationId, createdAt: messages.createdAt })
         .from(messages)
         .where(eq(messages.clientMessageId, clientMessageId))
         .limit(1);
@@ -74,9 +75,13 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           .select()
           .from(messages)
           .where(
-            and(eq(messages.conversationId, dupe.conversationId), eq(messages.role, 'assistant')),
+            and(
+              eq(messages.conversationId, dupe.conversationId),
+              eq(messages.role, 'assistant'),
+              gt(messages.createdAt, dupe.createdAt),
+            ),
           )
-          .orderBy(desc(messages.createdAt))
+          .orderBy(messages.createdAt)
           .limit(1);
         return reply.status(200).send({
           conversation_id: dupe.conversationId,

@@ -20,10 +20,14 @@ export function createOpenAiProvider(apiKey: string, model: string): AiProvider 
         model,
         messages: [
           { role: 'system', content: buildSystemPrompt(ctx) },
-          ...history.map((t) => ({ role: t.role, content: t.content })),
+          // Explicit allowlist: never forward an unexpected DB role to the API.
+          ...history.map((t) => ({
+            role: t.role === 'assistant' ? 'assistant' : 'user',
+            content: t.content,
+          })),
         ],
         temperature: 0.7,
-        max_tokens: 1024,
+        max_completion_tokens: 1024,
       };
       const json = (await postJson(ENDPOINT, body, {
         Authorization: `Bearer ${apiKey}`,
