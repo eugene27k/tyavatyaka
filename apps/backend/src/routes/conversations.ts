@@ -2,9 +2,10 @@ import { ageMonths } from '@tyavatyaka/shared';
 import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { getAiProvider, type AiContext, type ChatTurn } from '../ai';
+import { AiUnavailableError, getAiProvider, type AiContext, type ChatTurn } from '../ai';
 import { validateMessageInput } from '../ai/message';
 import { requireAuth } from '../auth/middleware';
+import { loadEnv } from '../config/env';
 import { getDb } from '../db/client';
 import { children, conversations, messages } from '../db/schema';
 
@@ -35,7 +36,7 @@ function serialize(m: MsgRow): Record<string, unknown> {
  *   The reply comes from the pluggable AI provider (mock until LLM keys, E2-S6/S7).
  */
 export async function conversationRoutes(app: FastifyInstance): Promise<void> {
-  const provider = getAiProvider();
+  const provider = getAiProvider(loadEnv());
 
   app.post(
     '/messages',
@@ -158,12 +159,27 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       }));
       history.push({ role: 'user', content });
 
-      // Persist the user turn, generate the reply, persist the AI turn.
+      // Generate the reply BEFORE persisting anything, so a provider failure
+      // leaves no orphaned user turn — the client can simply retry (E2-S3 AC #7).
+      let replyText: string;
+      try {
+        replyText = await provider.generateReply(history, ctx);
+      } catch (err) {
+        if (err instanceof AiUnavailableError) {
+          return reply.status(503).send({
+            error: 'Тяватяка зараз перевантажена, спробуй за хвилину',
+            code: 'AI_UNAVAILABLE',
+            request_id: req.id,
+          });
+        }
+        throw err;
+      }
+
+      // Persist the user turn + the AI turn.
       const [userMsg] = await db
         .insert(messages)
         .values({ conversationId: convId, role: 'user', content, clientMessageId })
         .returning();
-      const replyText = await provider.generateReply(history, ctx);
       const [aiMsg] = await db
         .insert(messages)
         .values({ conversationId: convId, role: 'assistant', content: replyText })

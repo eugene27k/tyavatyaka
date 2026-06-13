@@ -25,6 +25,18 @@ export interface AiProvider {
 }
 
 /**
+ * Thrown when a real provider can't produce a reply (network/quota/5xx). The
+ * fallback chain catches it to try the next provider; the route maps an
+ * all-providers-failed case to a 503 (E2-S3 AC #7). Never carries the API key.
+ */
+export class AiUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiUnavailableError';
+  }
+}
+
+/**
  * System prompt (E2-S5, scaffold) — tone of voice + safety frame the real LLM
  * will run with. Hardcoded UA (DEC-PRD-019). The mock provider doesn't use it,
  * but it's the contract the Gemini/GPT adapter will send as the system message.
