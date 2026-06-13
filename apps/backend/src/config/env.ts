@@ -35,6 +35,15 @@ const EnvSchema = z
     // a fixed dev default lets local auth work with zero config. NEVER use the
     // dev default in production — the transform enforces this.
     JWT_SECRET: z.string().min(1).optional(),
+    // LLM provider keys (E2-S6 Gemini primary, E2-S7 GPT-4o-mini fallback). Both
+    // OPTIONAL: with neither set the chat uses the deterministic mock provider, so
+    // the app runs with zero config. Paste a key here to enable the real AI —
+    // `getAiProvider` picks it up automatically, no code change. Models are
+    // overridable for cost/version control.
+    GEMINI_API_KEY: z.string().min(1).optional(),
+    GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+    OPENAI_API_KEY: z.string().min(1).optional(),
+    OPENAI_MODEL: z.string().min(1).default('gpt-4o-mini'),
   })
   .transform((env, ctx) => {
     const isLocalEnv = env.NODE_ENV === 'development' || env.NODE_ENV === 'test';
